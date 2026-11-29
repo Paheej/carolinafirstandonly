@@ -11,6 +11,8 @@ export default async function ({ q, check }) {
     check('Burning Star lists all four games, 11th first', labels === 'Warhammer 40k 11th Edition|Warhammer 40k 3rd Edition|Net Epic Armageddon|Battlefleet Gothic' && bs.game_edition === '11th Edition', labels);
     const dr = (await q(`select game_system, game_edition from archive_events where slug='drafted'`))[0];
     check('Drafted! is Warhammer Fantasy 5th Edition', dr?.game_system === 'Warhammer Fantasy' && dr.game_edition === '5th Edition', dr);
-    const missing = (await q(`select count(*)::int n from seasons where game_system is not null and games = '[]'`))[0].n;
+    const extra = (await q(`select name, icon from game_systems where slug in ('gun-club','tecmo-super-bowl') order by display_order`)).map((r) => `${r.name}:${r.icon}`).join('|');
+    check('Gun Club and Tecmo Super Bowl are listed (0029)', extra === 'Gun Club:Target|Tecmo Super Bowl:Trophy' && sys.slice(-2).join('|') === 'Gun Club|Tecmo Super Bowl', extra);
+    const missing =(await q(`select count(*)::int n from seasons where game_system is not null and games = '[]'`))[0].n;
     check('every season with a game has a games list', missing === 0, missing);
 }

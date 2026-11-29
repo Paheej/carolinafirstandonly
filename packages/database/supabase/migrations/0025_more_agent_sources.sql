@@ -8,6 +8,9 @@
 --   Independent Characters (40K podcast).
 -- * D&D (2nd and 5th edition): D&D Beyond, EN World, Grognardia, Sly
 --   Flourish, Dungeon Craft.
+-- * ICv2 for hobby-games industry news (market reports, top-games lists).
+-- * The Miniatures Page is switched off: it's mostly other publishers' and
+--   historical releases, outside the club's games.
 -- All feeds were checked on 2026-11-28; YouTube IDs came from the Data API.
 -- ============================================================================
 
@@ -25,9 +28,15 @@ from (values
     ('EN World', 'rss', 'https://www.enworld.org/ewr-porta/index.rss', null, 'industry', '{dnd}'::text[], '{"max_items": 4}', null),
     ('Grognardia', 'rss', 'https://grognardia.blogspot.com/feeds/posts/default', null, 'lore', '{dnd,old school}'::text[], '{"max_items": 3}', null),
     ('Sly Flourish', 'rss', 'https://slyflourish.com/index.xml', null, 'community', '{dnd,5e}'::text[], '{"max_items": 3}', null),
+    ('ICv2', 'rss', 'https://icv2.com/rss', null, 'industry', '{}'::text[], '{"exclude_pattern": "/articles/previews/", "max_items": 5}',
+        'Hobby-games business news, including the quarterly top miniatures games lists. Comic previews are skipped.'),
     ('Dungeon Craft', 'youtube', 'https://www.youtube.com/@DungeonCraft1', 'UCD6ERRdXrF2IZ0R888G8PQg', 'community', '{dnd}'::text[], '{}', null)
 ) as s(name, source_type, url, channel_id, category, tags, config, notes);
 
 update public.agent_sources
 set notes = 'Off: the site answers automated requests with 403 Forbidden. Its news comes in through the official Warhammer YouTube channel and the sites that re-report it.'
 where name = 'Warhammer Community';
+
+update public.agent_sources
+set enabled = false, notes = 'Off (owner, 2026-11-28): mostly other publishers'' and historical releases, outside the club''s games.'
+where name = 'The Miniatures Page';

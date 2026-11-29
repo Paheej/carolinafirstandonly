@@ -4,11 +4,11 @@ export default async function ({ as, q, check, U }) {
 
     // Seeded sources
     const sources = await q(`select name, source_type, enabled, channel_id, default_category_id from agent_sources order by name`);
-    check('13 sources seeded', sources.length === 13, sources.length);
+    check('23 sources seeded (13 in 0024, 10 in 0025)', sources.length === 23, sources.length);
     check('every source has a default category', sources.every((s) => s.default_category_id), sources);
     const off = sources.filter((s) => !s.enabled).map((s) => s.name).sort();
     check('blocked and unresolved sources start switched off',
-        off.join('|') === 'DakkaDakka News|Tabletop Gaming - The Australia Channel|Warhammer Community', off);
+        off.join('|') === 'DakkaDakka News|Tabletop Gaming - The Australia Channel|The Miniatures Page|Warhammer Community', off);
     check('enabled YouTube sources have channel IDs', sources.filter((s) => s.source_type === 'youtube' && s.enabled).every((s) => s.channel_id));
     const enableNoId = await q(`update agent_sources set enabled = true where channel_id is null and source_type = 'youtube'`).then(() => '', (e) => e.message);
     check('a YouTube source cannot be enabled without a channel ID', /check constraint/.test(enableNoId), enableNoId);
@@ -16,7 +16,7 @@ export default async function ({ as, q, check, U }) {
     // RLS: admins only
     check('anon cannot read sources', (await as(null, `select 1 from agent_sources`)).length === 0);
     check('members cannot read sources', (await as(U.bob, `select 1 from agent_sources`)).length === 0);
-    check('admins read sources', (await as(U.owner, `select 1 from agent_sources`)).length === 13);
+    check('admins read sources', (await as(U.owner, `select 1 from agent_sources`)).length === 23);
     check('members cannot change sources', (await as(U.bob, `update agent_sources set enabled = false returning 1`)).length === 0);
     check('admins switch sources off', (await as(U.owner, `update agent_sources set enabled = false where name = 'Goonhammer' returning 1`)).length === 1);
 

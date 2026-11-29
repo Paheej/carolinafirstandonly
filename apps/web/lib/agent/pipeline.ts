@@ -28,6 +28,7 @@ type Db = ReturnType<typeof createServiceSupabase>;
 type Candidate = SourceItem & { source: AgentSource };
 
 export interface CandidateOut {
+    source_id: string;
     source_url: string;
     source_name: string;
     title: string;
@@ -57,6 +58,7 @@ export async function getCandidates(): Promise<{ run_id: string; items: Candidat
         try {
             const item = await loadContent(c);
             items.push({
+                source_id: c.source.id,
                 source_url: c.url,
                 source_name: c.source.name,
                 title: item.title,
@@ -80,6 +82,7 @@ export async function getCandidates(): Promise<{ run_id: string; items: Candidat
 }
 
 export interface IncomingDraft {
+    source_id?: string;
     source_url: string;
     source_title?: string | null;
     source_published_at?: string | null;
@@ -92,6 +95,7 @@ export interface IncomingDraft {
 }
 
 export interface IncomingSkip {
+    source_id?: string;
     source_url: string;
     reason?: string;
 }
@@ -106,7 +110,7 @@ export async function ingestDrafts(body: { run_id?: string; drafts?: IncomingDra
     let created = 0;
 
     for (const d of (body.drafts ?? []).slice(0, 40)) {
-        const source = sourceFor(sources ?? [], d?.source_url);
+        const source = sourceFor(sources ?? [], d?.source_url, d?.source_id);
         const problem = !source ? 'not from a known source' : checkDraft(d);
         if (problem || !source) {
             rejected.push({ source_url: String(d?.source_url ?? ''), reason: problem ?? 'invalid' });
@@ -135,7 +139,7 @@ export async function ingestDrafts(body: { run_id?: string; drafts?: IncomingDra
 
     let skipped = 0;
     for (const s of (body.skipped ?? []).slice(0, 60)) {
-        const source = sourceFor(sources ?? [], s?.source_url);
+        const source = sourceFor(sources ?? [], s?.source_url, s?.source_id);
         if (!source) continue;
         await db.from('agent_seen_urls').upsert(
             { url: s.source_url, source_id: source.id, reason: String(s.reason ?? 'passed over').slice(0, 200) },
@@ -186,25 +190,34 @@ function checkDraft(d: IncomingDraft): string | null {
     return null;
 }
 
-/** The source an item URL belongs to, by host (YouTube by channel is not checkable, so any YouTube source). */
-function sourceFor(sources: AgentSource[], url: unknown): AgentSource | null {
+/**
+ * The source a returned item belongs to. The routine echoes each item's source_id;
+ * the URL must be on that source's host, a host in its config.item_hosts (podcast
+ * feeds link episodes on other hosts), or YouTube for a YouTube source.
+ */
+function sourceFor(sources: AgentSource[], url: unknown, sourceId: unknown): AgentSource | null {
     if (typeof url !== 'string' || !/^https?:\/\/\S+$/.test(url)) return null;
-    let host: string;
+    const host = hostOf(url);
+    if (!host) return null;
+    const fits = (s: AgentSource) => {
+        if (s.source_type === 'youtube') return host === 'youtube.com' || host === 'youtu.be';
+        const extra = (configOf(s) as { item_hosts?: string[] }).item_hosts ?? [];
+        return host === hostOf(s.url) || extra.includes(host);
+    };
+    if (typeof sourceId === 'string') {
+        const s = sources.find((x) => x.id === sourceId);
+        return s && fits(s) ? s : null;
+    }
+    // Older payloads without source_id: match by host (not YouTube, which is ambiguous).
+    return sources.find((s) => s.source_type !== 'youtube' && fits(s)) ?? null;
+}
+
+function hostOf(url: string): string | null {
     try {
-        host = new URL(url).hostname.replace(/^www\./, '');
+        return new URL(url).hostname.replace(/^www\./, '');
     } catch {
         return null;
     }
-    if (host === 'youtube.com' || host === 'youtu.be') {
-        return sources.find((s) => s.source_type === 'youtube' && s.enabled) ?? null;
-    }
-    return sources.find((s) => {
-        try {
-            return new URL(s.url).hostname.replace(/^www\./, '') === host;
-        } catch {
-            return false;
-        }
-    }) ?? null;
 }
 
 function validDate(v: unknown): string | null {

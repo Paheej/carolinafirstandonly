@@ -21,7 +21,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 | Migrations | **0001–0023 applied** on the hosted Supabase project. 0024 (news agent) applied too. The next one is `0025`. (0023 re-dated the imported Season II and Showdown recaps by their season or event, so the home page's Recaps shows the newest first.) |
 | Production | `main` auto-deploys to https://carolinafirstandonly.vercel.app and https://new.carolinafirstandonly.com |
 | Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task (see the RUNBOOK). |
-| Sign-in | Google works, and its branding is verified and published. Discord has an app and is configured, but a sign-in hasn't been confirmed end to end. Apple is waiting on the owner's Apple Developer approval. Email/password works. |
+| Sign-in | Google works, and its branding is verified and published. Discord has an app and is configured, but a sign-in hasn't been confirmed end to end. Apple works (live 2026-11-29); members can link Google, Apple and Discord to one account under Settings → Ways to sign in (Supabase manual linking is on). Email/password works. |
 | Tests | `pnpm test:sql` (119 database checks, also run in CI), `pnpm typecheck`, `pnpm --filter @cfo/web build`, `pnpm shots --base <url> <paths>`. |
 | Old Google Site | **Fully migrated.** Seasons I–III (with Season III's 9 reference pages), the Old World Campaign (6 pages and 9 recaps), and the events. Only the index pages (Home, 40k Seasons, Events) were skipped. |
 
@@ -57,7 +57,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 
 0. **Phase 6:** a link to "Tabletop Gaming - The Australia Channel" if they want it (couldn't find it).
 
-1. **Apple Developer approval.** Then they send the Team ID and Key ID. Run `scripts/apple-client-secret.mjs` (instructions are in the file), paste the result into Supabase → Authentication → Providers → Apple, enable the Apple button in `apps/web/app/auth/_components/AuthForm.tsx`, and set a reminder: the secret expires every 6 months.
+1. **Apple secret expires 2027-05-31.** Regenerate before then: `node scripts/apple-client-secret.mjs --team SNSNF4D835 --key-id C94D8ZRB9K --client-id com.carolinafirstandonly.signin --p8 ~/.apple/AuthKey_C94D8ZRB9K.p8`, then the owner pastes it into Supabase → Authentication → Providers → Apple → Secret Key (Claude can't type secrets into forms).
 2. **Curse of Strahd details** (start date, DM, write-up). The season row `curse-of-strahd` has only a one-line description.
 
 ## Not yet verified

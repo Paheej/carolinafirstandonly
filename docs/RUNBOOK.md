@@ -25,7 +25,7 @@ How to get things done on this project without the owner doing it by hand. Read 
 | Google Cloud | Project `carolina-first-and-only`: one OAuth client ("CFO Website") for sign-in and Connect Google Calendar, the Google Calendar API (enabled), the calendar scopes under Data Access (sensitive, unverified on purpose), and the Google Auth Platform branding (verified and published). |
 | Google Search Console | Domain property `carolinafirstandonly.com`, verified with a TXT record in Cloudflare. |
 | Discord | Developer app for OAuth. Redirect: the Supabase callback below. |
-| Apple | Developer enrollment pending. See HANDOFF. |
+| Apple | Team `SNSNF4D835` (individual). App ID `com.carolinafirstandonly.web`; Services ID `com.carolinafirstandonly.signin` (domain + return URL = the Supabase callback); key `C94D8ZRB9K`, .p8 at `~/.apple/` on the owner's Mac. Secret expires 2027-05-31. Private email relay not registered: the site sends no member email. |
 | ImageKit | Photo storage and resizing (`?tr=w-400`). Keys are in env. |
 
 - **OAuth callback for every provider:** `https://ffzmongphrwovudnrhwv.supabase.co/auth/v1/callback`

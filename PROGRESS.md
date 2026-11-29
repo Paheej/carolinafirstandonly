@@ -8,6 +8,14 @@ spec) before starting a new phase.
 
 ---
 
+## Apple sign-in, sign-in linking, member guide, mobile nav (0028, PR #26)
+
+- Sign in with Apple is live. Members can link Google, Apple and Discord to one account (Settings → Ways to sign in).
+- 0028 builds usernames from members' names, never from Apple relay addresses.
+- `/guide` is the member guide.
+- The phone menu now opens over the page, and the header sticks again.
+- See `docs/HANDOFF.md` → Recent changes for the details and gotchas.
+
 ## Archive cleanup before Phase 7 (0027)
 
 **2026-11-29**, branch `old-world-returns`. `0027_old_world_returns.sql` is generated from the live text (bodies set in full), so re-dump and regenerate it if anyone edits archive text in the admin first.
@@ -17,7 +25,7 @@ spec) before starting a new phase.
 - Proofreading pass over every season, page, recap and event: typos, "Daemon VP" pasted into non-Daemon reports, a duplicated paragraph, a Season II page that opened with "Season 3 Campaign", Phase Two's reinforcements naming the wrong faction, dead Google Sites `#h.` anchors and `carolinafirstandonly.com/...` links, and the stray "2024." footer.
 - `tools/sql-tests/tests/10-old-world-returns.mjs` checks all of it.
 
-## Phase 6 — AI news agent ✅ (code) — waiting on the merge and the routine
+## Phase 6 — AI news agent ✅ (live; PRs #22–#24)
 
 **Built 2026-11-28** on branch `phase-6-news-agent` (PR #22). Migration 0024 is applied.
 

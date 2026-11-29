@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { Badge, MarkdownRender, PageHead, buttonClasses } from '@cfo/ui';
 import { ExternalLink, Pencil } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
@@ -15,7 +16,14 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const post = await getNewsPostBySlug((await params).slug);
     if (!post) return { title: 'Post not found' };
-    return { title: post.title, description: post.excerpt ?? excerpt(post.body_md, 160) ?? undefined };
+    return shareMeta({
+        title: post.title,
+        description: post.excerpt ?? excerpt(post.body_md, 160),
+        path: `/news/${post.slug}`,
+        image: firstImageUrl(post.body_md),
+        type: 'article',
+        publishedTime: post.published_at,
+    });
 }
 
 export default async function NewsPostPage({ params }: PageProps) {

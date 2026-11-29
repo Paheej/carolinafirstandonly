@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { PageHead } from '@cfo/ui';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'Member guide',
     description: 'How to sign in, join groups, RSVP to game days, share your free time and post recaps on Carolina First and Only.',
-};
+    path: '/guide',
+});
 
 const SECTIONS = [
     { id: 'start', title: 'Getting started' },

@@ -27,6 +27,15 @@ export const metadata: Metadata = {
     title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
     description: SITE_TAGLINE,
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+    applicationName: SITE_NAME,
+    openGraph: {
+        type: 'website',
+        siteName: SITE_NAME,
+        locale: 'en_US',
+        title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+        description: SITE_TAGLINE,
+    },
+    twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

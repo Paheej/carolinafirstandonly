@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
+import { shareMeta } from '@/lib/seo';
+import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
 import { MarkdownRender, PageHead, buttonClasses } from '@cfo/ui';
 import { SystemPills } from '@/app/_components/SystemPills';
 import { ExternalLink, PenSquare, Pencil } from 'lucide-react';
@@ -23,7 +24,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const season = await getSeasonBySlug(slug);
     if (!season) return { title: 'Season not found' };
-    return { title: season.name, description: `Recaps from ${season.name}.` };
+    return shareMeta({
+        title: season.name,
+        description: excerpt(stripLeadingTitle(season.description_md ?? '', season.name), 180) ?? `Recaps from ${season.name}.`,
+        path: `/archive/seasons/${season.slug}`,
+        image: season.hero_image_url ?? firstImageUrl(season.description_md),
+    });
 }
 
 function formatRange(start: string | null, end: string | null) {

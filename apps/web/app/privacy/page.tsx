@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { PageHead } from '@cfo/ui';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'Privacy policy',
     description: 'What Carolina First and Only collects, why, who it is shared with, and how to delete it.',
-};
+    path: '/privacy',
+});
 
 const CONTACT = 'privacy@carolinafirstandonly.com';
 const UPDATED = 'November 27, 2026';

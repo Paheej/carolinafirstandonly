@@ -2,16 +2,16 @@
 
 Read this first in a new session, then `docs/RUNBOOK.md` (how to do things) and `PROGRESS.md` (what each phase shipped, plus gotchas). `CLAUDE.md` is the original spec.
 
-_Last updated 2026-11-29 (before Phase 7)._
+_Last updated 2026-11-29 (Phase 7 in progress)._
 
 ## Start here (next session)
 
 **Phases 0–6 are live, plus Apple sign-in (PR #26).** Next is **Phase 7: polish and launch** (`CLAUDE.md` → Build Order):
 
-1. Audit log UI (`/admin/audit`).
-2. Skeleton loading states.
-3. Error boundaries and toast notifications.
-4. Sitemap, robots.txt and OpenGraph metadata. Include `/guide` and `/privacy`.
+1. ✅ Audit log UI (`/admin/audit`, triggers in 0030).
+2. ✅ Skeleton loading states.
+3. ✅ Error boundaries and toast notifications.
+4. ✅ Sitemap, robots.txt and OpenGraph metadata, `/guide` and `/privacy` included. Items 1–4 are on branch `phase-7-polish` (see `PROGRESS.md` → Phase 7, part 1).
 5. A Lighthouse pass, aiming for over 90 (performance may land lower on image-heavy pages).
 6. **The DNS cutover.** Follow the checklist in `docs/RUNBOOK.md` → Cloudflare, and also:
    - Add `https://carolinafirstandonly.com/api/calendar-connect/google/callback` to the Google OAuth client (see Phase 4 below).
@@ -26,7 +26,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 | Area | State |
 |---|---|
 | Phases 0–6 | Shipped and live: archive, war-table redesign, groups and profiles, game days (RSVPs, waitlists, calendar feeds), calendar busy-time sync with "Who's free", news and voting, and the AI news agent. The "CFO news agent" routine (`trig_013uA7AGZFDrmFXRB17M3Y1V`) runs daily at 6 am ET, and drafts show up at `/news/admin/drafts`. |
-| Migrations | **0001–0028 applied** on the hosted Supabase project. The next one is `0029`. |
+| Migrations | **0001–0029 applied** on the hosted Supabase project. `0030_audit_triggers.sql` is written; push it with the owner's OK. The next one is `0031`. |
 | Production | `main` auto-deploys to https://carolinafirstandonly.vercel.app and https://new.carolinafirstandonly.com |
 | Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task. |
 | Sign-in | **Google, Discord, Apple and email/password all work** (verified 2026-11-29). Members can link several sign-in methods to one account under Settings → Ways to sign in. That uses Supabase manual linking, which is on. The owner's account (Paheej) has all four linked. |

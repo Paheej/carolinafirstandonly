@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { PageHead, EmptyState, buttonClasses } from '@cfo/ui';
 import { PenSquare, Plus, ShieldCheck } from 'lucide-react';
 import type { ArchiveEvent, GameRef, Season } from '@cfo/database/types';
@@ -8,10 +9,11 @@ import { gamesOf, getSeasons, getArchiveEvents, getSystemIconMap } from '@/lib/a
 import { getCurrentUser } from '@/lib/auth';
 import { excerpt } from '@/lib/markdown';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'Archive',
     description: 'Campaign seasons, special events, and recaps.',
-};
+    path: '/archive',
+});
 
 function fmtDate(d: string | null, opts: Intl.DateTimeFormatOptions) {
     return d ? new Date(d).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' }) : null;

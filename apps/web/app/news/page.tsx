@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { Badge, EmptyState, PageHead, buttonClasses } from '@cfo/ui';
 import { ExternalLink, PenSquare, X } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
@@ -8,10 +9,11 @@ import { fmtNewsDate, getMyVotes, getNewsCategories, listNews, parseSort, source
 import { first } from '@/app/groups/_components/Notice';
 import { VoteControl } from './_components/VoteControl';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'News',
     description: 'Hobby news, tactics, painting and lore, voted up by the club.',
-};
+    path: '/news',
+});
 
 const SORTS: { key: NewsSort; label: string }[] = [
     { key: 'hot', label: 'Hot' },

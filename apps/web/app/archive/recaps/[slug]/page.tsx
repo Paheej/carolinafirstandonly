@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { cookies } from 'next/headers';
-import { firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
+import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
 import { MarkdownRender, PageHead } from '@cfo/ui';
 import { createServerSupabase } from '@cfo/database/server';
 import { getRecapBySlug } from '@/lib/archive';
@@ -15,7 +16,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const recap = await getRecapBySlug(slug);
     if (!recap) return { title: 'Recap not found' };
-    return { title: recap.title };
+    return shareMeta({
+        title: recap.title,
+        description: excerpt(stripLeadingTitle(recap.body_md, recap.title), 180),
+        path: `/archive/recaps/${recap.slug}`,
+        image: recap.photos[0]?.url ?? firstImageUrl(recap.body_md),
+        type: 'article',
+        publishedTime: recap.published_at,
+    });
 }
 
 async function getAuthorUsername(authorId: string | null): Promise<string | null> {

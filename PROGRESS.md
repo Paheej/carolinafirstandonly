@@ -8,6 +8,20 @@ spec) before starting a new phase.
 
 ---
 
+## Phase 7, part 1 — polish (0029–0030, PRs #29–#30)
+
+- **0029:** Gun Club (`Target` icon) and Tecmo Super Bowl (`Trophy` icon) added to the game systems. Neither has editions.
+- **Audit log (0030):** `audit_change()` triggers write to `audit_log` for archive content (seasons, events, reference pages, recap edits and deletes), recap reviews, news posts, admin grants, agent sources, game systems and editions, and deleted groups and game days. `action` is `<table>.<op>`, `actor_id` is `auth.uid()` (null = migration or service role), and `metadata` holds `label`, `slug`, `changed` (column names) and `status` {from, to}.
+  - Updates that change nothing, or only `updated_at`, vote counts, `score`, `hot_score` or `last_run_at`, aren't logged. On profiles, only `is_admin` changes are logged.
+  - Rows use `clock_timestamp()`, so a bulk change still pages in order.
+  - Tests: `tools/sql-tests/tests/12-audit.mjs`.
+- `/admin/audit` (`lib/audit.ts`): newest first, 50 a page (`?before=`), filters by area (`?area=archive|news|people|games|deleted`). It's linked from the admin dashboard.
+- **Loading:** `<PageSkeleton>` (`packages/ui`) in `loading.tsx` files for the root and the main segments. Archive and news detail pages use `variant="detail" tone="light"`. The band must stay the first child of `<main>`, or it loses its full-bleed top margin.
+- **Errors:** `app/error.tsx` ("Failed the roll", Try again) and `app/global-error.tsx`.
+- **Toasts:** `<Notice>` shows `?notice=` as a toast (`app/_components/Toast.tsx`, 6 s, no animation), and errors stay inline. The toast strips `?notice=` with `history.replaceState`. Don't use `router.replace` here: it re-renders the server page without the notice and the toast disappears at once.
+- **SEO:** `app/sitemap.ts` (public pages read with the anon key, so RLS decides what's listed), `app/robots.ts`, `app/opengraph-image.tsx` (the default share card), and `shareMeta()` in `lib/seo.ts` for titles, canonical URLs and OG/Twitter tags. A page that sets `openGraph` replaces the root's file-based card, so `shareMeta` names `/opengraph-image` itself when the page has no photo.
+  - Robots patterns use `$` (`/*/new$`), or `/*/new` would block news slugs that start with "new".
+
 ## Apple sign-in, sign-in linking, member guide, mobile nav (0028, PR #26)
 
 - Sign in with Apple is live. Members can link Google, Apple and Discord to one account (Settings → Ways to sign in).

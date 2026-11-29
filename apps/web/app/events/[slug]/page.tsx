@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { Button, GroupCrest, Input, Label, MarkdownRender, PageHead, Select, buttonClasses } from '@cfo/ui';
 import { getSystemIconMap } from '@/lib/archive';
 import { crestFor } from '@/lib/crest';
@@ -24,10 +25,11 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const event = await getEventBySlug((await params).slug);
     if (!event) return { title: 'Game day not found' };
-    return {
+    return shareMeta({
         title: event.title,
         description: `${fmtDay(event.starts_at)}, ${fmtTimeRange(event.starts_at, event.ends_at)}${event.location ? `, ${event.location}` : ''}. ${excerpt(event.description_md, 120) ?? ''}`,
-    };
+        path: `/events/${event.slug}`,
+    });
 }
 
 function Hidden({ values }: { values: Record<string, string> }) {

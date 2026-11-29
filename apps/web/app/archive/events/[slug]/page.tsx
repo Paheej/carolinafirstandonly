@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
+import { shareMeta } from '@/lib/seo';
+import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
 import { MarkdownRender, PageHead, buttonClasses } from '@cfo/ui';
 import { SystemPills } from '@/app/_components/SystemPills';
 import { Pencil } from 'lucide-react';
@@ -16,7 +17,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const event = await getArchiveEventBySlug(slug);
     if (!event) return { title: 'Event not found' };
-    return { title: event.name };
+    return shareMeta({
+        title: event.name,
+        description: excerpt(stripLeadingTitle(event.description_md ?? '', event.name), 180),
+        path: `/archive/events/${event.slug}`,
+        image: event.hero_image_url ?? firstImageUrl(event.description_md),
+    });
 }
 
 export default async function ArchiveEventPage({ params }: PageProps) {

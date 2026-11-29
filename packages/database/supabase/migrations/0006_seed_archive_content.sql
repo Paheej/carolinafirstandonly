@@ -450,7 +450,7 @@ Calvinius at the Battle of Capernaum
 
 ## Overview
 
-Old friends and allies – Drew Moxon will be in town on July 27, 2024!  As an homage to yesteryear a few of us are planning to meet up and hang out and play some Warhammer at my parent’s place (8914 Center Grove Church Road, Clemmons, NC) from 12pm-6pm.
+Old friends and allies – Drew Moxon will be in town on July 27, 2024!  As an homage to yesteryear a few of us are planning to meet up and hang out and play some Warhammer at PJ's Basement in Clemmons, NC from 12pm-6pm.
 
 ## What to bring
 

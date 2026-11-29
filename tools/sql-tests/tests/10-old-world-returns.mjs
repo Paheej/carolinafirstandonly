@@ -22,6 +22,8 @@ export default async function ({ q, check }) {
     check('no imported "2024." footers left', footer.length === 0, footer);
     const anchors = await q(`select slug from (${bodies}) b where t ~ '\\(#h\\.[a-z0-9]+\\)|carolinafirstandonly\\.com/'`);
     check('no dead Google Sites anchors or old-site links', anchors.length === 0, anchors);
+    const addr = await q(`select slug from (${bodies}) b where t ~ 'Center Grove'`);
+    check("the owner's family address is not published", addr.length === 0, addr);
     const wrongVp = await q(`select slug from recaps where body_md ~ 'Daemon VP' and slug not like 'ow-emp-vs-daemon%'`);
     check('only the Daemon games tally Daemon VP', wrongVp.length === 0, wrongVp);
 }

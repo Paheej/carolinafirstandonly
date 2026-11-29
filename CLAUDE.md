@@ -28,7 +28,7 @@ Migrate the existing Google Sites-based `carolinafirstandonly.com` to a modern c
 | Storage | Supabase Storage for general uploads; Cloudinary for recap photos and on-the-fly transforms |
 | Hosting | Vercel (Hobby tier is sufficient) |
 | Cron | Vercel Cron |
-| AI | Anthropic Claude API (`claude-sonnet-5-5` for drafting; override with `AGENT_MODEL`) |
+| AI | A Claude Code routine on the owner's subscription writes the news drafts (no paid API; owner decision) |
 | Calendar parsing | `node-ical` for iCloud ICS links; Google Calendar freeBusy API via OAuth |
 | Fingerprinting | `@fingerprintjs/fingerprintjs` (open-source) |
 | Markdown editor | `@uiw/react-md-editor` |
@@ -516,14 +516,15 @@ apps/web/app/
 
 # News agent, as built in Phase 6 (inside apps/web)
 apps/web/
-├── app/api/cron/news-agent/route.ts    # Vercel Cron entrypoint (daily 6am ET, CRON_SECRET)
-├── app/news/admin/drafts/              # review queue, "Run the agent now" (server action), recent runs
+├── app/api/agent/candidates/route.ts   # GET: new items for the routine (AGENT_INGEST_SECRET)
+├── app/api/agent/drafts/route.ts       # POST: the routine's drafts into the review queue
+├── app/news/admin/drafts/              # review queue, recent runs
 ├── app/news/admin/drafts/[id]/         # draft editor: Publish / Save draft / Discard
 ├── app/news/admin/sources/             # switch sources on and off
 └── lib/agent/
     ├── fetchers.ts                     # RSS (rss-parser), YouTube (Data API or public feed), scrape (linkedom + Readability)
-    ├── claude.ts                       # Anthropic SDK call, structured JSON output, pricing
-    ├── pipeline.ts                     # sources -> dedupe -> draft -> store -> notify, budget + caps
+    ├── auth.ts                         # bearer check for the routine
+    ├── pipeline.ts                     # getCandidates (sources -> dedupe) and ingestDrafts (validate -> store -> notify)
     └── admin.ts                        # reads for the admin pages
 ```
 
@@ -581,7 +582,7 @@ apps/web/
 
 **Pipeline:**
 
-1. **Trigger:** Vercel Cron daily at 6am ET (`0 11 * * *` UTC) hits `/api/cron/news-agent` (`CRON_SECRET`). Admins can also press "Run the agent now" on `/news/admin/drafts` (a server action). One run at a time.
+1. **Trigger (as built):** a Claude Code routine daily at 6am ET calls `GET /api/agent/candidates` (the site does steps 2–3 and returns the new items), writes the drafts itself (step 4, no paid API), then `POST /api/agent/drafts` (the site does steps 5–8). Both need `Authorization: Bearer $AGENT_INGEST_SECRET`.
 2. **Fetch:** For each enabled source:
    - RSS → parse with `rss-parser`, get items since `last_run_at`
    - YouTube → YouTube Data API `playlistItems.list` on the uploads playlist when `YOUTUBE_API_KEY` is set, else the channel's public Atom feed. Title and description only: the API gives captions only to a video's owner, and the review screen says so
@@ -613,10 +614,9 @@ apps/web/
 
 **Cost guardrails:**
 - Per-run cap: 15 drafts max (skip oldest if over)
-- Per-run cap: 30 Claude calls, at most `max_items` (default 5) new items per source, and a look-back of at most 7 days (3 on a source's first run)
-- Per-month budget: every run's tokens and cost go in `agent_runs` (and a summary row in `audit_log`). Once the month's cost reaches `AGENT_MONTHLY_BUDGET_USD` (default $20) the agent stops until the 1st and notifies admins once
-- Model: `claude-sonnet-5-5` at low effort with structured JSON output and server-side refusal fallback; set `AGENT_MODEL=claude-haiku-5-5` if cost becomes an issue
-- Links it reads and passes over go in `agent_seen_urls`, so it never pays to read them twice
+- Per-run cap: 30 items handed to the routine, at most `max_items` (default 5) new items per source, and a look-back of at most 7 days (3 on a source's first run)
+- No API spend: the drafting runs in a Claude Code routine on the owner's subscription
+- Links it reads and passes over go in `agent_seen_urls`, so it never reads them twice
 
 **Admin review at `/news/admin/drafts`:**
 - List of drafts, sortable by newsworthiness/date/source
@@ -735,9 +735,9 @@ TOKEN_ENCRYPTION_KEY=               # 32-byte base64, used for AES-GCM
 # Voting
 FINGERPRINT_HMAC_SECRET=            # 32-byte random, for hashing fingerprints + IPs
 
-# AI Agent
-ANTHROPIC_API_KEY=
-YOUTUBE_API_KEY=
+# AI Agent (drafts come from a Claude Code routine; no Anthropic API key)
+AGENT_INGEST_SECRET=                # the routine's bearer token for /api/agent/*
+YOUTUBE_API_KEY=                    # restricted to YouTube Data API v3
 
 # Site URL
 NEXT_PUBLIC_SITE_URL=https://carolinafirstandonly.com

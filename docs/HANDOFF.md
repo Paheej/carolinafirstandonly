@@ -6,11 +6,7 @@ _Last updated 2026-11-28 (Phase 6)._
 
 ## Start here (next session)
 
-**Phase 6 (the AI news agent) is built on branch `phase-6-news-agent`.** See `PROGRESS.md` → Phase 6. Before it can run in production:
-
-1. The owner approves pushing migration `0024_news_agent.sql` (new tables plus 13 seeded sources).
-2. `ANTHROPIC_API_KEY` is set in Vercel (all environments) and `.env.local`. `YOUTUBE_API_KEY` is optional.
-3. Merge, then press "Run the agent now" on `/news/admin/drafts` and review the first drafts in Chrome.
+**Phase 6 (the AI news agent) is built (PR #22).** See `PROGRESS.md` → Phase 6. The drafts are written by a Claude Code routine on the owner's subscription, not the paid API (owner decision: no extra spend). Once PR #22 is merged, the "CFO news agent" routine runs daily at 6 am ET and drafts show up at `/news/admin/drafts`.
 
 After that comes **Phase 7**: polish and the DNS cutover (`CLAUDE.md` → Build Order).
 
@@ -22,7 +18,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 |---|---|
 | Phases 0–5 | Shipped and live. Phase 5: news feed (Hot/Top/New), post pages, the admin composer and anonymous voting. Archive, war-table redesign, groups and profiles, game days (RSVPs, waitlists, calendar feeds), and calendar busy-time sync with "Who's free". |
 | Polish since Phase 4 (PRs #14–#17) | Listed in "Recent changes" below. |
-| Migrations | **0001–0023 applied** on the hosted Supabase project. `0024_news_agent.sql` is written and waiting for the owner's OK. The next new one is `0025`. (0023 re-dated the imported Season II and Showdown recaps by their season or event, so the home page's Recaps shows the newest first.) |
+| Migrations | **0001–0023 applied** on the hosted Supabase project. 0024 (news agent) applied too. The next one is `0025`. (0023 re-dated the imported Season II and Showdown recaps by their season or event, so the home page's Recaps shows the newest first.) |
 | Production | `main` auto-deploys to https://carolinafirstandonly.vercel.app and https://new.carolinafirstandonly.com |
 | Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task (see the RUNBOOK). |
 | Sign-in | Google works, and its branding is verified and published. Discord has an app and is configured, but a sign-in hasn't been confirmed end to end. Apple is waiting on the owner's Apple Developer approval. Email/password works. |
@@ -50,6 +46,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 
 ## Owner decisions to remember
 
+- No paid Claude API. Anything that needs Claude runs as a Claude Code routine on the subscription.
 - Never use Carolina blue. The palette is Wake Forest black and old gold.
 - Outlook calendar sync is out of scope. The Google calendar scopes stay **unverified on purpose**, since the owner accepted the warning screen and the 100-user cap.
 - The owner doesn't want "paste a link" as a main path: iCloud is the only link-based connection.
@@ -58,7 +55,7 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 
 ## Waiting on the owner
 
-0. **Phase 6:** an Anthropic API key, and the OK to push 0024. Also a link to "Tabletop Gaming - The Australia Channel" if they want it (couldn't find it).
+0. **Phase 6:** a link to "Tabletop Gaming - The Australia Channel" if they want it (couldn't find it).
 
 1. **Apple Developer approval.** Then they send the Team ID and Key ID. Run `scripts/apple-client-secret.mjs` (instructions are in the file), paste the result into Supabase → Authentication → Providers → Apple, enable the Apple button in `apps/web/app/auth/_components/AuthForm.tsx`, and set a reminder: the secret expires every 6 months.
 2. **Curse of Strahd details** (start date, DM, write-up). The season row `curse-of-strahd` has only a one-line description.

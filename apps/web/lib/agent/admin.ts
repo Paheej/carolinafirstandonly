@@ -1,7 +1,6 @@
 import { cookies } from 'next/headers';
-import { createServerSupabase, createServiceSupabase } from '@cfo/database/server';
+import { createServerSupabase } from '@cfo/database/server';
 import type { AgentDraft, AgentRun, AgentSource } from '@cfo/database/types';
-import { monthlyBudgetUsd } from './pipeline';
 
 /** Reads for /news/admin/drafts and /news/admin/sources. RLS limits all of it to admins. */
 
@@ -68,22 +67,6 @@ export async function countAgentDrafts(): Promise<number> {
     const supabase = createServerSupabase(await cookies());
     const { count } = await supabase.from('agent_drafts').select('id', { count: 'exact', head: true }).eq('status', 'draft');
     return count ?? 0;
-}
-
-/** This month's spend against the budget, and whether the agent can run at all. */
-export async function agentStatus(): Promise<{ spent: number; budget: number; hasKey: boolean }> {
-    let spent = 0;
-    try {
-        const { data } = await createServiceSupabase().rpc('agent_month_cost');
-        spent = Number(data ?? 0);
-    } catch {
-        /* no service key locally: show $0 */
-    }
-    return { spent, budget: monthlyBudgetUsd(), hasKey: Boolean(process.env.ANTHROPIC_API_KEY) };
-}
-
-export function fmtUsd(n: number): string {
-    return n < 0.01 && n > 0 ? '<$0.01' : `$${n.toFixed(2)}`;
 }
 
 export function fmtWhen(iso: string | null): string | null {

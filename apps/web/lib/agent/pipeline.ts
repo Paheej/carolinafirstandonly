@@ -1,178 +1,220 @@
 import { createServiceSupabase } from '@cfo/database/server';
 import type { AgentSource, Json } from '@cfo/database/types';
-import { AGENT_MODEL, draftItem, hasApiKey, type Usage } from './claude';
 import { configOf, fetchSource, loadContent, type SourceItem } from './fetchers';
 
-/** CLAUDE.md -> AI Agent -> cost guardrails. */
+/**
+ * The news agent is split in two so it never calls the paid Claude API:
+ *   1. GET  /api/agent/candidates  — this site reads the sources, drops what it
+ *      has seen, and returns the new items' text (getCandidates).
+ *   2. A Claude Code routine on the owner's subscription writes a draft for
+ *      each item worth sharing, then
+ *   3. POST /api/agent/drafts       — stores them for review (ingestDrafts).
+ * Both endpoints need Authorization: Bearer $AGENT_INGEST_SECRET.
+ */
+
 export const MAX_DRAFTS_PER_RUN = 15;
-/** Claude calls per run, including items it turns down. */
-const MAX_CALLS_PER_RUN = 30;
+/** Items handed to the routine per run. */
+const MAX_CANDIDATES = 30;
 const DEFAULT_ITEMS_PER_SOURCE = 5;
-/** How far back a source's first run looks, and the longest any run looks back. */
 const FIRST_RUN_DAYS = 3;
 const MAX_LOOKBACK_DAYS = 7;
-const CONCURRENCY = 4;
-
-export function monthlyBudgetUsd(): number {
-    const v = Number(process.env.AGENT_MONTHLY_BUDGET_USD);
-    return Number.isFinite(v) && v > 0 ? v : 20;
-}
-
-export interface RunSummary {
-    runId: string | null;
-    status: 'ok' | 'partial' | 'failed' | 'over_budget' | 'busy' | 'no_key';
-    itemsFound: number;
-    draftsCreated: number;
-    itemsSkipped: number;
-    costUsd: number;
-    errors: { source?: string; url?: string; message: string }[];
-}
-
-type Candidate = SourceItem & { source: AgentSource };
-
+/** Per item, about 3,000 tokens: plenty for a news summary, and keeps the routine's context small. */
+const CANDIDATE_CHARS = 12_000;
 const DAY = 86_400_000;
 
-/** Run the whole pipeline once. Safe to call from the cron and from the admin button. */
-export async function runAgent(opts: { trigger: 'cron' | 'manual'; userId?: string | null }): Promise<RunSummary> {
+export const CATEGORY_SLUGS = ['official_news', 'tactics', 'painting', 'lore', 'community', 'industry'] as const;
+
+type Db = ReturnType<typeof createServiceSupabase>;
+type Candidate = SourceItem & { source: AgentSource };
+
+export interface CandidateOut {
+    source_url: string;
+    source_name: string;
+    title: string;
+    published_at: string | null;
+    kind: 'article' | 'feed_summary' | 'video_description';
+    default_category: string | null;
+    content: string;
+}
+
+/** Step 1: read the sources and open a run. */
+export async function getCandidates(): Promise<{ run_id: string; items: CandidateOut[]; problems: { source: string; message: string }[] }> {
     const db = createServiceSupabase();
-    const empty = (status: RunSummary['status'], message?: string): RunSummary => ({
-        runId: null, status, itemsFound: 0, draftsCreated: 0, itemsSkipped: 0, costUsd: 0, errors: message ? [{ message }] : [],
-    });
-    if (!hasApiKey()) return empty('no_key', 'ANTHROPIC_API_KEY is not set.');
-
-    // One run at a time. A run stuck in "running" for over 10 minutes was killed by the platform.
-    const { data: busy } = await db
-        .from('agent_runs')
-        .select('id')
-        .eq('status', 'running')
-        .gte('started_at', new Date(Date.now() - 10 * 60_000).toISOString())
-        .limit(1);
-    if (busy?.length) return empty('busy', 'Another run is still going.');
-    await db.from('agent_runs').update({ status: 'failed', finished_at: new Date().toISOString(), errors: [{ message: 'Timed out.' }] }).eq('status', 'running');
-
-    const budget = monthlyBudgetUsd();
-    const { data: spentRaw } = await db.rpc('agent_month_cost');
-    const spentBefore = Number(spentRaw ?? 0);
-
-    const { data: run, error: runErr } = await db
-        .from('agent_runs')
-        .insert({ trigger: opts.trigger, triggered_by: opts.userId ?? null, model: AGENT_MODEL })
-        .select('id')
-        .single();
-    if (runErr || !run) return empty('failed', runErr?.message ?? 'Could not start a run.');
-
-    const summary: RunSummary = { ...empty('ok'), runId: run.id };
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let overBudget = spentBefore >= budget;
-
-    try {
-        if (!overBudget) {
-            const candidates = await collect(db, summary);
-            summary.itemsFound = candidates.length;
-
-            let calls = 0;
-            const queue = [...candidates];
-            const worker = async () => {
-                for (let c = queue.shift(); c; c = queue.shift()) {
-                    if (summary.draftsCreated >= MAX_DRAFTS_PER_RUN || calls >= MAX_CALLS_PER_RUN) return;
-                    if (spentBefore + summary.costUsd >= budget) {
-                        overBudget = true;
-                        return;
-                    }
-                    calls++;
-                    try {
-                        const item = await loadContent(c);
-                        const result = await draftItem(item, c.source.name);
-                        track(result.usage);
-                        if (result.kind === 'declined') {
-                            await markSeen(db, c, result.reason);
-                            summary.itemsSkipped++;
-                            continue;
-                        }
-                        const d = result.draft;
-                        if (!d.is_relevant || d.newsworthiness < 2 || !d.title || !d.body_md) {
-                            await markSeen(db, c, d.is_relevant ? `newsworthiness ${d.newsworthiness}` : 'not relevant');
-                            summary.itemsSkipped++;
-                            continue;
-                        }
-                        if (summary.draftsCreated >= MAX_DRAFTS_PER_RUN) return;
-                        const { error } = await db.from('agent_drafts').insert({
-                            source_id: c.source.id,
-                            source_url: c.url,
-                            source_title: item.title || null,
-                            source_published_at: item.publishedAt,
-                            raw_excerpt: item.content.slice(0, 4000) || null,
-                            draft_title: d.title,
-                            draft_body_md: d.body_md,
-                            draft_excerpt: d.excerpt || null,
-                            suggested_category_id: (await categoryId(db, d.suggested_category)) ?? c.source.default_category_id,
-                            suggested_tags: [...new Set([...c.source.default_tags, ...d.suggested_tags])].slice(0, 8),
-                            newsworthiness: d.newsworthiness,
-                        });
-                        if (error && !/duplicate key/.test(error.message)) throw new Error(error.message);
-                        if (!error) summary.draftsCreated++;
-                    } catch (err) {
-                        summary.errors.push({ source: c.source.name, url: c.url, message: errMessage(err) });
-                    }
-                }
-            };
-            await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-        }
-    } catch (err) {
-        summary.errors.push({ message: errMessage(err) });
-        summary.status = 'failed';
-    }
-
-    function track(u: Usage) {
-        inputTokens += u.inputTokens;
-        outputTokens += u.outputTokens;
-        summary.costUsd += u.costUsd;
-    }
-
-    if (summary.status !== 'failed') {
-        summary.status = overBudget ? 'over_budget' : summary.errors.length ? 'partial' : 'ok';
-    }
+    // A run left open for over an hour never came back.
     await db
         .from('agent_runs')
-        .update({
-            status: summary.status as 'ok' | 'partial' | 'failed' | 'over_budget',
-            finished_at: new Date().toISOString(),
-            items_found: summary.itemsFound,
-            drafts_created: summary.draftsCreated,
-            items_skipped: summary.itemsSkipped,
-            input_tokens: inputTokens,
-            output_tokens: outputTokens,
-            cost_usd: Number(summary.costUsd.toFixed(4)),
-            errors: summary.errors.slice(0, 50) as unknown as Json,
-        })
-        .eq('id', run.id);
+        .update({ status: 'failed', finished_at: new Date().toISOString(), errors: [{ message: 'The routine never sent its drafts.' }] })
+        .eq('status', 'running')
+        .lt('started_at', new Date(Date.now() - 3_600_000).toISOString());
+
+    const problems: { source: string; message: string }[] = [];
+    const candidates = (await collect(db, problems)).slice(0, MAX_CANDIDATES);
+    const { data: cats } = await db.from('news_categories').select('id, slug');
+    const slugOf = new Map((cats ?? []).map((c) => [c.id, c.slug]));
+
+    const items: CandidateOut[] = [];
+    for (const c of candidates) {
+        try {
+            const item = await loadContent(c);
+            items.push({
+                source_url: c.url,
+                source_name: c.source.name,
+                title: item.title,
+                published_at: item.publishedAt,
+                kind: item.contentFrom === 'feed' ? 'feed_summary' : item.contentFrom,
+                default_category: c.source.default_category_id ? slugOf.get(c.source.default_category_id) ?? null : null,
+                content: item.content.slice(0, CANDIDATE_CHARS),
+            });
+        } catch (err) {
+            problems.push({ source: c.source.name, message: `${c.url}: ${errMessage(err)}` });
+        }
+    }
+
+    const { data: run, error } = await db
+        .from('agent_runs')
+        .insert({ trigger: 'cron', model: 'claude-code-routine', items_found: items.length, errors: problems as unknown as Json })
+        .select('id')
+        .single();
+    if (error || !run) throw new Error(error?.message ?? 'Could not start a run.');
+    return { run_id: run.id, items, problems };
+}
+
+export interface IncomingDraft {
+    source_url: string;
+    source_title?: string | null;
+    source_published_at?: string | null;
+    title: string;
+    body_md: string;
+    excerpt?: string | null;
+    category: string;
+    tags?: string[];
+    newsworthiness: number;
+}
+
+export interface IncomingSkip {
+    source_url: string;
+    reason?: string;
+}
+
+/** Step 3: store the routine's drafts, mark the rest as seen, close the run, tell the admins. */
+export async function ingestDrafts(body: { run_id?: string; drafts?: IncomingDraft[]; skipped?: IncomingSkip[] }) {
+    const db = createServiceSupabase();
+    const { data: sources } = await db.from('agent_sources').select('*');
+    const { data: cats } = await db.from('news_categories').select('id, slug');
+    const catId = new Map((cats ?? []).map((c) => [c.slug, c.id]));
+    const rejected: { source_url: string; reason: string }[] = [];
+    let created = 0;
+
+    for (const d of (body.drafts ?? []).slice(0, 40)) {
+        const source = sourceFor(sources ?? [], d?.source_url);
+        const problem = !source ? 'not from a known source' : checkDraft(d);
+        if (problem || !source) {
+            rejected.push({ source_url: String(d?.source_url ?? ''), reason: problem ?? 'invalid' });
+            continue;
+        }
+        if (created >= MAX_DRAFTS_PER_RUN) {
+            rejected.push({ source_url: d.source_url, reason: `over the ${MAX_DRAFTS_PER_RUN}-draft limit` });
+            continue;
+        }
+        const tags = [...new Set([...source.default_tags, ...(d.tags ?? []).map((t) => String(t).trim().toLowerCase().replace(/^#/, ''))].filter(Boolean))].slice(0, 8);
+        const { error } = await db.from('agent_drafts').insert({
+            source_id: source.id,
+            source_url: d.source_url,
+            source_title: d.source_title?.slice(0, 300) || null,
+            source_published_at: validDate(d.source_published_at),
+            draft_title: d.title.trim().slice(0, 160),
+            draft_body_md: d.body_md.trim().slice(0, 8000),
+            draft_excerpt: d.excerpt?.trim().slice(0, 400) || null,
+            suggested_category_id: catId.get(d.category) ?? source.default_category_id,
+            suggested_tags: tags,
+            newsworthiness: Math.round(d.newsworthiness),
+        });
+        if (error) rejected.push({ source_url: d.source_url, reason: /duplicate key/.test(error.message) ? 'already drafted' : error.message });
+        else created++;
+    }
+
+    let skipped = 0;
+    for (const s of (body.skipped ?? []).slice(0, 60)) {
+        const source = sourceFor(sources ?? [], s?.source_url);
+        if (!source) continue;
+        await db.from('agent_seen_urls').upsert(
+            { url: s.source_url, source_id: source.id, reason: String(s.reason ?? 'passed over').slice(0, 200) },
+            { onConflict: 'url' },
+        );
+        skipped++;
+    }
+
+    if (body.run_id && /^[0-9a-f-]{36}$/.test(body.run_id)) {
+        const { data: run } = await db.from('agent_runs').select('errors').eq('id', body.run_id).maybeSingle();
+        const errors = [...((Array.isArray(run?.errors) ? run?.errors : []) as Json[]), ...rejected.map((r) => ({ url: r.source_url, message: `Draft not stored: ${r.reason}` }))];
+        await db
+            .from('agent_runs')
+            .update({
+                status: errors.length ? 'partial' : 'ok',
+                finished_at: new Date().toISOString(),
+                drafts_created: created,
+                items_skipped: skipped,
+                errors: errors.slice(0, 50) as unknown as Json,
+            })
+            .eq('id', body.run_id)
+            .eq('status', 'running');
+    }
     await db.from('audit_log').insert({
-        actor_id: opts.userId ?? null,
         action: 'agent_run',
         target_table: 'agent_runs',
-        target_id: run.id,
-        metadata: { trigger: opts.trigger, status: summary.status, drafts: summary.draftsCreated, cost_usd: summary.costUsd, model: AGENT_MODEL },
+        target_id: body.run_id && /^[0-9a-f-]{36}$/.test(body.run_id) ? body.run_id : null,
+        metadata: { via: 'claude-code-routine', drafts: created, skipped, rejected: rejected.length },
     });
-
-    if (summary.draftsCreated > 0) {
-        const n = summary.draftsCreated;
+    if (created > 0) {
         await db.rpc('notify_admins', {
             p_kind: 'agent_drafts',
-            p_title: `${n} new news ${n === 1 ? 'draft' : 'drafts'} to review`,
+            p_title: `${created} new news ${created === 1 ? 'draft' : 'drafts'} to review`,
             p_body: 'The news agent drafted these from the sources it follows.',
             p_link: '/news/admin/drafts',
         });
     }
-    if (overBudget) await notifyOverBudget(db, run.id, spentBefore + summary.costUsd, budget);
-    console.log('[news-agent]', JSON.stringify({ ...summary, errors: summary.errors.length }));
-    return summary;
+    return { created, skipped, rejected };
 }
 
-type Db = ReturnType<typeof createServiceSupabase>;
+function checkDraft(d: IncomingDraft): string | null {
+    if (!d || typeof d !== 'object') return 'not an object';
+    if (typeof d.title !== 'string' || d.title.trim().length < 2) return 'missing title';
+    if (typeof d.body_md !== 'string' || !d.body_md.trim()) return 'missing body_md';
+    if (!CATEGORY_SLUGS.includes(d.category as (typeof CATEGORY_SLUGS)[number])) return `unknown category "${d.category}"`;
+    if (typeof d.newsworthiness !== 'number' || d.newsworthiness < 2 || d.newsworthiness > 5) return 'newsworthiness must be 2 to 5';
+    if (d.tags !== undefined && !Array.isArray(d.tags)) return 'tags must be a list';
+    return null;
+}
+
+/** The source an item URL belongs to, by host (YouTube by channel is not checkable, so any YouTube source). */
+function sourceFor(sources: AgentSource[], url: unknown): AgentSource | null {
+    if (typeof url !== 'string' || !/^https?:\/\/\S+$/.test(url)) return null;
+    let host: string;
+    try {
+        host = new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+        return null;
+    }
+    if (host === 'youtube.com' || host === 'youtu.be') {
+        return sources.find((s) => s.source_type === 'youtube' && s.enabled) ?? null;
+    }
+    return sources.find((s) => {
+        try {
+            return new URL(s.url).hostname.replace(/^www\./, '') === host;
+        } catch {
+            return false;
+        }
+    }) ?? null;
+}
+
+function validDate(v: unknown): string | null {
+    if (typeof v !== 'string') return null;
+    const t = Date.parse(v);
+    return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
 
 /** New items from every enabled source, newest first, already deduped. */
-async function collect(db: Db, summary: RunSummary): Promise<Candidate[]> {
+async function collect(db: Db, problems: { source: string; message: string }[]): Promise<Candidate[]> {
     const { data: sources } = await db.from('agent_sources').select('*').eq('enabled', true).order('name');
     const now = Date.now();
     const perSource = await Promise.all(
@@ -190,17 +232,15 @@ async function collect(db: Db, summary: RunSummary): Promise<Candidate[]> {
                 return picked.map((i) => ({ ...i, source }));
             } catch (err) {
                 const message = errMessage(err);
-                summary.errors.push({ source: source.name, message });
+                problems.push({ source: source.name, message });
                 await db.from('agent_sources').update({ last_error: message.slice(0, 500) }).eq('id', source.id);
                 return [];
             }
         }),
     );
-    // Newest first, so the 15-draft cap drops the oldest. Undated items (scraped indexes) go last.
     return perSource.flat().sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
 }
 
-/** The URLs that have neither a draft nor a "seen and skipped" mark. */
 async function unseen(db: Db, urls: string[]): Promise<Set<string>> {
     const unique = [...new Set(urls)];
     if (!unique.length) return new Set();
@@ -210,40 +250,6 @@ async function unseen(db: Db, urls: string[]): Promise<Set<string>> {
     ]);
     const known = new Set([...(drafts.data ?? []).map((r) => r.source_url), ...(seen.data ?? []).map((r) => r.url)]);
     return new Set(unique.filter((u) => !known.has(u)));
-}
-
-async function markSeen(db: Db, c: Candidate, reason: string) {
-    await db.from('agent_seen_urls').upsert({ url: c.url, source_id: c.source.id, reason }, { onConflict: 'url' });
-}
-
-const categoryCache = new Map<string, string | null>();
-async function categoryId(db: Db, slug: string): Promise<string | null> {
-    if (!categoryCache.has(slug)) {
-        const { data } = await db.from('news_categories').select('id').eq('slug', slug).maybeSingle();
-        categoryCache.set(slug, data?.id ?? null);
-    }
-    return categoryCache.get(slug) ?? null;
-}
-
-async function notifyOverBudget(db: Db, runId: string, spent: number, budget: number) {
-    // Tell the admins once a month, not every day.
-    const monthStart = new Date();
-    monthStart.setUTCDate(1);
-    monthStart.setUTCHours(0, 0, 0, 0);
-    const { data: earlier } = await db
-        .from('agent_runs')
-        .select('id')
-        .eq('status', 'over_budget')
-        .neq('id', runId)
-        .gte('started_at', monthStart.toISOString())
-        .limit(1);
-    if (earlier?.length) return;
-    await db.rpc('notify_admins', {
-        p_kind: 'agent_budget',
-        p_title: 'The news agent paused for the month',
-        p_body: `It has spent $${spent.toFixed(2)} of its $${budget.toFixed(0)} monthly budget, so it stops until the 1st. Raise AGENT_MONTHLY_BUDGET_USD to keep it going.`,
-        p_link: '/news/admin/drafts',
-    });
 }
 
 function errMessage(err: unknown): string {

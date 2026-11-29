@@ -4,7 +4,6 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@cfo/database/server';
-import { runAgent } from '@/lib/agent/pipeline';
 
 async function requireAdmin() {
     const supabase = createServerSupabase(await cookies());
@@ -101,21 +100,6 @@ export async function discardFromList(formData: FormData) {
     const id = String(formData.get('id') ?? '');
     const r = await discardDraft(id);
     if (!r.ok) redirect(`/news/admin/drafts?error=${encodeURIComponent(r.error ?? 'Not discarded.')}`);
-}
-
-export async function runAgentNow() {
-    const { uid, error } = await requireAdmin();
-    if (error || !uid) redirect(`/news/admin/drafts?error=${encodeURIComponent(error ?? 'Sign in first.')}`);
-    const r = await runAgent({ trigger: 'manual', userId: uid });
-    revalidatePath('/news/admin/drafts');
-    const msg =
-        r.status === 'no_key' ? 'The agent needs an Anthropic API key (ANTHROPIC_API_KEY) before it can run.'
-        : r.status === 'busy' ? 'A run is already going. Check back in a few minutes.'
-        : r.status === 'over_budget' && r.draftsCreated === 0 ? 'The agent has used this month’s budget, so it didn’t run.'
-        : r.status === 'failed' ? `The run failed: ${r.errors[0]?.message ?? 'unknown error'}`
-        : `Run finished: ${r.draftsCreated} new ${r.draftsCreated === 1 ? 'draft' : 'drafts'} from ${r.itemsFound} new ${r.itemsFound === 1 ? 'item' : 'items'}${r.errors.length ? `, ${r.errors.length} ${r.errors.length === 1 ? 'problem' : 'problems'} (see Recent runs)` : ''}.`;
-    const bad = r.status === 'no_key' || r.status === 'failed' || r.status === 'busy';
-    redirect(`/news/admin/drafts?${bad ? 'error' : 'notice'}=${encodeURIComponent(msg)}`);
 }
 
 export async function toggleSource(formData: FormData) {

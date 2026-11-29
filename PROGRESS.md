@@ -8,22 +8,26 @@ spec) before starting a new phase.
 
 ---
 
-## Phase 6 — AI news agent ✅ (code) — waiting on the API key and the 0024 push
+## Phase 6 — AI news agent ✅ (code) — waiting on the merge and the routine
 
-**Built 2026-11-28** on branch `phase-6-news-agent`.
+**Built 2026-11-28** on branch `phase-6-news-agent` (PR #22). Migration 0024 is applied.
 
-- `0024_news_agent.sql`: `agent_sources` (13 seeded, 10 on), `agent_drafts`, `agent_seen_urls` (links read and passed over, so they're never paid for twice), `agent_runs` (status, counts, tokens, cost). RPCs: `publish_agent_draft` (admins; post + draft status + audit row in one transaction), `agent_month_cost` and `notify_admins` (service role only). All tables are admin-only under RLS; the pipeline writes with the service role. SQL checks: `tools/sql-tests/tests/09-news-agent.mjs`.
-- Pipeline (`apps/web/lib/agent/`): fetch every enabled source in parallel, keep items newer than `last_run_at` minus a day (max 7 days back, 3 on a first run), at most `config.max_items` per source, drop URLs already drafted or seen, newest first. Then up to 30 Claude calls, 4 at a time, stopping at 15 drafts or the monthly budget. Each call is `claude-sonnet-5-5`, effort low, JSON schema output, server-side refusal fallback (`fallbacks: "default"`). Items with `is_relevant: false` or newsworthiness under 2 go to `agent_seen_urls`. Admins get one notification per run with drafts.
-- The agent lives in `apps/web`, not a separate app: it reuses the Vercel project, `CRON_SECRET`, the service key and the cron setup. The empty `apps/agent` scaffold was deleted (and its CI build step).
-- Routes: `/api/cron/news-agent` (cron, 6 am ET), `/news/admin/drafts` (queue sorted by newsworthiness, newest or source; "Run the agent now"; recent runs with their problems; recently reviewed), `/news/admin/drafts/[id]` (editor with the source beside it), `/news/admin/sources` (switch on/off). Links from `/news/admin` and `/admin`.
-- `scripts/resolve-youtube-channels.mjs` resolves handles to channel IDs.
+**No paid Claude API.** The owner didn't want to pay for API calls on top of the Claude subscription. So the site does the fetching, and a **Claude Code routine** (cloud, on the subscription) writes the drafts:
+1. The routine, daily at 6 am ET, calls `GET /api/agent/candidates`. The site reads every enabled source, drops URLs already drafted or in `agent_seen_urls`, keeps at most `config.max_items` per source and 30 in all (newest first), and returns each item's text (up to 12,000 characters). This opens an `agent_runs` row.
+2. The routine drafts the items worth sharing (newsworthiness 2 or more, on topic) with the six category slugs.
+3. It calls `POST /api/agent/drafts` with `{ run_id, drafts, skipped }`. The site checks each draft comes from a known source's host, stores up to 15 in `agent_drafts`, puts the skipped URLs in `agent_seen_urls`, closes the run and notifies the admins. Nothing is ever published by the routine.
+- Both endpoints need `Authorization: Bearer $AGENT_INGEST_SECRET` (32 random bytes, hex; set in every Vercel environment and `.env.local`; also in the routine's prompt). The secret can only read source items and add drafts to the review queue.
+- `0024_news_agent.sql`: `agent_sources` (13 seeded, 10 on), `agent_drafts`, `agent_seen_urls`, `agent_runs`. RPCs `publish_agent_draft` (admins), `notify_admins` and `agent_month_cost` (service role; the cost column is unused now that runs are free). SQL checks: `tools/sql-tests/tests/09-news-agent.mjs`.
+- Routes: `/api/agent/candidates`, `/api/agent/drafts`, `/news/admin/drafts` (queue, recent runs, recently reviewed), `/news/admin/drafts/[id]` (editor with the source beside it), `/news/admin/sources`. The empty `apps/agent` scaffold was deleted.
+- `scripts/resolve-youtube-channels.mjs` resolves handles to channel IDs. `YOUTUBE_API_KEY` ("CFO news agent (YouTube)", restricted to the YouTube Data API) is set everywhere.
 
 Gotchas:
-- Adding `@anthropic-ai/sdk` brought in `@opentelemetry/api` as a peer, which split `next` into two copies and broke `middleware.ts` types. `packages/database` now has `@opentelemetry/api` as a dev dependency so both resolve the same `next`.
 - Warhammer Community 403s automated clients and DakkaDakka is behind a Cloudflare challenge: seeded off. Don't try to get around either.
-- Bell of Lost Souls article pages are behind Cloudflare, but its feed isn't. `loadContent` falls back to the feed text when the article fetch fails.
-- The Miniatures Page is http only and ISO-8859-1. `fetchText` decodes by the declared charset.
-- YouTube's public `feeds/videos.xml` returns 503 now and then, so with `YOUTUBE_API_KEY` set the agent uses the Data API first.
+- Bell of Lost Souls articles are behind Cloudflare, but its feed isn't, so its items carry the feed summary.
+- The Miniatures Page is http only and ISO-8859-1. `fetchText` decodes by the declared charset. Its items are undated, so they sort last.
+- YouTube's public `feeds/videos.xml` returns 503 now and then. With `YOUTUBE_API_KEY` set, the Data API goes first.
+- The Vercel CLI is linked at the repo root, not `apps/web`.
+- A first build of this called the Claude API from a Vercel cron. That was removed before merge, along with `@anthropic-ai/sdk`.
 
 ---
 

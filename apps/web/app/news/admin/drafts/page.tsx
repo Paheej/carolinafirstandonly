@@ -4,15 +4,12 @@ import type { Metadata } from 'next';
 import { Badge, EmptyState, PageHead, buttonClasses } from '@cfo/ui';
 import { getCurrentUser } from '@/lib/auth';
 import { getNewsCategories } from '@/lib/news';
-import { agentStatus, fmtUsd, fmtWhen, listDrafts, listRecentlyReviewed, listRuns, parseDraftSort, type DraftSort } from '@/lib/agent/admin';
+import { fmtWhen, listDrafts, listRecentlyReviewed, listRuns, parseDraftSort, type DraftSort } from '@/lib/agent/admin';
 import { Notice, first } from '@/app/groups/_components/Notice';
 import { Worth } from './_components/Worth';
-import { RunButton } from './_components/RunButton';
-import { discardFromList, runAgentNow } from './actions';
+import { discardFromList } from './actions';
 
 export const metadata: Metadata = { title: 'News drafts' };
-// "Run the agent now" runs the whole pipeline inside this page's server action.
-export const maxDuration = 300;
 
 const SORTS: { key: DraftSort; label: string }[] = [
     { key: 'best', label: 'Most newsworthy' },
@@ -21,11 +18,10 @@ const SORTS: { key: DraftSort; label: string }[] = [
 ];
 
 const RUN_STATUS: Record<string, string> = {
-    running: 'Running',
+    running: 'Writing drafts',
     ok: 'Finished',
     partial: 'Finished with problems',
     failed: 'Failed',
-    over_budget: 'Stopped at the budget',
 };
 
 export default async function DraftsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -33,12 +29,11 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
     if (!user?.profile?.is_admin) notFound();
     const sp = await searchParams;
     const sort = parseDraftSort(first(sp.sort));
-    const [drafts, reviewed, runs, categories, status] = await Promise.all([
+    const [drafts, reviewed, runs, categories] = await Promise.all([
         listDrafts(sort),
         listRecentlyReviewed(),
         listRuns(8),
         getNewsCategories(),
-        agentStatus(),
     ]);
     const catName = new Map(categories.map((c) => [c.id, c.name]));
     const lastRun = runs[0];
@@ -50,23 +45,15 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
                 title="Drafts from the news agent"
                 lede={
                     <>
-                        Every morning at 6 the agent reads the sites and channels it follows and drafts a short item for anything worth sharing. Nothing goes live
-                        until an admin publishes it. This month it has spent {fmtUsd(status.spent)} of its {fmtUsd(status.budget)} budget.
+                        Every morning at 6 the site gathers what’s new from the sites and channels the agent follows, and a Claude Code routine drafts a short
+                        item for anything worth sharing. It runs on the Claude subscription, so it costs nothing extra. Nothing goes live until an admin publishes it.
                     </>
                 }
                 actions={
-                    <div className="flex flex-wrap gap-2">
-                        <RunButton action={runAgentNow} disabled={!status.hasKey} />
-                        <Link href="/news/admin/sources" className={buttonClasses('outline')}>Sources</Link>
-                    </div>
+                    <Link href="/news/admin/sources" className={buttonClasses('outline')}>Sources</Link>
                 }
             />
             <Notice notice={first(sp.notice)} error={first(sp.error)} />
-            {!status.hasKey ? (
-                <p className="cfo-ui mt-6 rounded-[3px] border border-gold/50 bg-gold/10 px-4 py-3 text-graphite">
-                    The agent is waiting for an Anthropic API key. Until <code>ANTHROPIC_API_KEY</code> is set, it won’t run.
-                </p>
-            ) : null}
 
             <div className="grid gap-12 py-10">
                 <section aria-labelledby="queue-h">
@@ -90,7 +77,7 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
                     {drafts.length === 0 ? (
                         <EmptyState
                             title="Nothing to review"
-                            body={lastRun ? `The last run was ${fmtWhen(lastRun.started_at)}. New drafts show up here after the next one.` : 'The agent hasn’t run yet. Run it now, or wait for 6 am.'}
+                            body={lastRun ? `The last run was ${fmtWhen(lastRun.started_at)}. New drafts show up here after the next one.` : 'The agent hasn’t run yet. Its first run is at 6 am.'}
                         />
                     ) : (
                         <ul className="border-t border-graphite/15">
@@ -138,10 +125,9 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
                                             <span className="font-semibold text-graphite">{fmtWhen(r.started_at)}</span>
                                             <span className={r.status === 'failed' ? 'text-casualty' : 'text-graphite-soft'}>
                                                 {RUN_STATUS[r.status] ?? r.status}
-                                                {r.trigger === 'manual' ? ', started by hand' : ''}
                                             </span>
                                             <span className="cfo-num text-graphite-soft">
-                                                {r.drafts_created} drafted, {r.items_skipped} passed over, {fmtUsd(Number(r.cost_usd))}
+                                                {r.items_found} new {r.items_found === 1 ? 'item' : 'items'}, {r.drafts_created} drafted, {r.items_skipped} passed over
                                             </span>
                                         </div>
                                         {errors.length ? (

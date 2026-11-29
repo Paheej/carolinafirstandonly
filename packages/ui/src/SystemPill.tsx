@@ -11,6 +11,8 @@ import {
     Crosshair,
     Mountain,
     Rocket,
+    Target,
+    Trophy,
     type LucideIcon,
 } from 'lucide-react';
 import { Badge } from './Badge';
@@ -32,6 +34,8 @@ const ICONS: Record<string, LucideIcon> = {
     Crosshair,
     Mountain,
     Rocket,
+    Target,
+    Trophy,
 };
 
 export const ALLOWED_SYSTEM_ICONS = Object.keys(ICONS);

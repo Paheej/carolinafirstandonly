@@ -37,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         { href: '/events', label: 'Game days' },
         { href: '/groups', label: 'Groups' },
         { href: '/news', label: 'News' },
+        { href: '/guide', label: 'Guide' },
     ];
 
     return (

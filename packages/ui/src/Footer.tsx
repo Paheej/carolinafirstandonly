@@ -13,6 +13,9 @@ export function Footer({ siteName, className }: FooterProps) {
                 <span>{siteName}. Clemmons, Winston-Salem and around.</span>
                 <span className="flex flex-wrap gap-x-5 gap-y-1">
                     <span>Archive since 2021</span>
+                    <a href="/guide" className="text-on-mat-soft underline-offset-4 hover:text-on-mat hover:underline">
+                        Member guide
+                    </a>
                     <a href="/privacy" className="text-on-mat-soft underline-offset-4 hover:text-on-mat hover:underline">
                         Privacy
                     </a>

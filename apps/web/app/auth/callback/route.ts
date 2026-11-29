@@ -7,6 +7,15 @@ export async function GET(request: NextRequest) {
     const code = url.searchParams.get('code');
     const next = safeNext(url.searchParams.get('next'));
 
+    // Provider or Supabase errors come back as ?error=&error_description= with no
+    // code (for example, linking an Apple login that already has its own account).
+    const providerError = url.searchParams.get('error_description') ?? url.searchParams.get('error');
+    if (!code && providerError) {
+        const target = new URL(next === '/' ? '/auth/login' : next, request.url);
+        target.searchParams.set('error', providerError);
+        return NextResponse.redirect(target);
+    }
+
     if (code) {
         const supabase = createServerSupabase(await cookies());
         const { error } = await supabase.auth.exchangeCodeForSession(code);

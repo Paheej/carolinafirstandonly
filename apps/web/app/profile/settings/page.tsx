@@ -11,6 +11,7 @@ import { getMyFeedToken } from '@/lib/events';
 import { headers } from 'next/headers';
 import { getMyCalendars } from '@/lib/calendars';
 import { BusyCalendars } from './BusyCalendars';
+import { SignInMethods } from './SignInMethods';
 import { oauthConfigured } from '@/lib/calendar-oauth';
 
 export const metadata: Metadata = { title: 'Profile settings' };
@@ -144,6 +145,7 @@ export default async function ProfileSettingsPage({
                 )}
             </section>
             <BusyCalendars calendars={calendars} providers={{ google: oauthConfigured('google') }} />
+            <SignInMethods />
         </>
     );
 }

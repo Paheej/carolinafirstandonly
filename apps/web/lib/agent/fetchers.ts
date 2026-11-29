@@ -18,6 +18,8 @@ export interface SourceConfig {
     link_pattern?: string;
     exclude_pattern?: string;
     max_items?: number;
+    /** Hosts the source's items may live on besides its own (podcast feeds). */
+    item_hosts?: string[];
 }
 
 const UA = 'Mozilla/5.0 (compatible; CFO-news-agent/1.0; +https://carolinafirstandonly.com)';

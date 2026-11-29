@@ -19,6 +19,8 @@ spec) before starting a new phase.
 - Both endpoints need `Authorization: Bearer $AGENT_INGEST_SECRET` (32 random bytes, hex; set in every Vercel environment and `.env.local`; also in the routine's prompt). The secret can only read source items and add drafts to the review queue.
 - `0024_news_agent.sql`: `agent_sources` (13 seeded, 10 on), `agent_drafts`, `agent_seen_urls`, `agent_runs`. RPCs `publish_agent_draft` (admins), `notify_admins` and `agent_month_cost` (service role; the cost column is unused now that runs are free). SQL checks: `tools/sql-tests/tests/09-news-agent.mjs`.
 - Routes: `/api/agent/candidates`, `/api/agent/drafts`, `/news/admin/drafts` (queue, recent runs, recently reviewed), `/news/admin/drafts/[id]` (editor with the source beside it), `/news/admin/sources`. The empty `apps/agent` scaffold was deleted.
+- `0025_more_agent_sources.sql` (owner's additions): the official Warhammer YouTube channel (stands in for Warhammer Community), Crown of Command (YouTube and podcast), The Independent Characters, and D&D sources (D&D Beyond, EN World, Grognardia, Sly Flourish, Dungeon Craft). 19 of 22 sources on. The routine's prompt limits drafts to the club's games: 40K, AoS, The Old World, Warhammer Fantasy 4th–8th, Warhammer Renaissance, Epic 40K/NetEpic/Net Epic Armageddon, Battlefleet Gothic (newest fan rules), D&D 2e and 5e.
+- Each candidate carries `source_id`, and the routine echoes it back. A draft's URL must be on that source's host, in its `config.item_hosts` (podcast episodes live on Spotify or libsyn), or on YouTube for a YouTube source.
 - `scripts/resolve-youtube-channels.mjs` resolves handles to channel IDs. `YOUTUBE_API_KEY` ("CFO news agent (YouTube)", restricted to the YouTube Data API) is set everywhere.
 
 Gotchas:

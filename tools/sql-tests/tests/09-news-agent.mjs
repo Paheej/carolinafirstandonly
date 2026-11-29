@@ -4,7 +4,7 @@ export default async function ({ as, q, check, U }) {
 
     // Seeded sources
     const sources = await q(`select name, source_type, enabled, channel_id, default_category_id from agent_sources order by name`);
-    check('13 sources seeded', sources.length === 13, sources.length);
+    check('22 sources seeded (13 in 0024, 9 in 0025)', sources.length === 22, sources.length);
     check('every source has a default category', sources.every((s) => s.default_category_id), sources);
     const off = sources.filter((s) => !s.enabled).map((s) => s.name).sort();
     check('blocked and unresolved sources start switched off',
@@ -16,7 +16,7 @@ export default async function ({ as, q, check, U }) {
     // RLS: admins only
     check('anon cannot read sources', (await as(null, `select 1 from agent_sources`)).length === 0);
     check('members cannot read sources', (await as(U.bob, `select 1 from agent_sources`)).length === 0);
-    check('admins read sources', (await as(U.owner, `select 1 from agent_sources`)).length === 13);
+    check('admins read sources', (await as(U.owner, `select 1 from agent_sources`)).length === 22);
     check('members cannot change sources', (await as(U.bob, `update agent_sources set enabled = false returning 1`)).length === 0);
     check('admins switch sources off', (await as(U.owner, `update agent_sources set enabled = false where name = 'Goonhammer' returning 1`)).length === 1);
 

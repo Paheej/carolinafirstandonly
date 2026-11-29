@@ -93,11 +93,10 @@ export function AuthForm({ mode, initialError, next = '/' }: AuthFormProps) {
                 </Button>
                 <Button
                     type="button"
-                    variant="ghost"
-                    disabled
-                    title="Apple Sign-In is configured but disabled until the Developer account is provisioned."
+                    variant="outline"
+                    onClick={() => handleOAuth('apple')}
                 >
-                    Continue with Apple (coming soon)
+                    Continue with Apple
                 </Button>
             </div>
 

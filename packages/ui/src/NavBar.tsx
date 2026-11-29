@@ -13,7 +13,7 @@ export interface NavBarProps {
     links: NavLink[];
     /** Desktop right cluster (e.g., admin chip + profile + sign out). */
     rightSlot?: React.ReactNode;
-    /** Mobile menu trigger + drawer; shown <md, hidden ≥md. */
+    /** Mobile menu trigger + drawer; shown <lg, hidden ≥lg. */
     mobileMenu?: React.ReactNode;
     className?: string;
 }
@@ -36,7 +36,7 @@ export function NavBar({ siteName, homeHref = '/', links, rightSlot, mobileMenu,
                     </span>
                 </a>
 
-                <nav className="cfo-ui hidden items-center gap-5 md:flex" aria-label="Main">
+                <nav className="cfo-ui hidden items-center gap-5 lg:flex" aria-label="Main">
                     {links.map((l) => (
                         <a
                             key={l.href}
@@ -53,8 +53,8 @@ export function NavBar({ siteName, homeHref = '/', links, rightSlot, mobileMenu,
                     ))}
                 </nav>
 
-                <div className="ml-auto hidden items-center gap-3 md:flex">{rightSlot}</div>
-                <div className="ml-auto md:hidden">{mobileMenu}</div>
+                <div className="ml-auto hidden items-center gap-3 lg:flex">{rightSlot}</div>
+                <div className="ml-auto lg:hidden">{mobileMenu}</div>
             </div>
         </header>
     );

@@ -250,7 +250,8 @@
     .cfo-btn--lg { height: 3rem; padding: 0 1.4rem; font-size: 1.0625rem; }
 }
 
-#__next, main, header, footer { position: relative; z-index: 1; }
+#__next, main, footer { position: relative; z-index: 1; }
+/* The header stays sticky (z-30 in NavBar) so the mobile menu drawer it holds paints above main. */
 
 /* ---------------------------------------------------------------------------
    Prose — used by <MarkdownRender />. Recaps are long reads, so

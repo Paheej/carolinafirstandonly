@@ -18,10 +18,10 @@ export default async function ({ as, q, check, U }) {
     check('members cannot read sources', (await as(U.bob, `select 1 from agent_sources`)).length === 0);
     check('admins read sources', (await as(U.owner, `select 1 from agent_sources`)).length === 23);
     check('members cannot change sources', (await as(U.bob, `update agent_sources set enabled = false returning 1`)).length === 0);
-    check('admins switch sources off', (await as(U.owner, `update agent_sources set enabled = false where name = 'Goonhammer' returning 1`)).length === 1);
+    check('admins switch sources off', (await as(U.owner, `update agent_sources set enabled = false where name like 'Goonhammer%' returning 1`)).length === 1);
 
     // Drafts (written by the service role)
-    const src = (await q(`select id from agent_sources where name = 'Goonhammer'`))[0].id;
+    const src = (await q(`select id from agent_sources where name like 'Goonhammer%'`))[0].id;
     const cat = (await q(`select id from news_categories where slug = 'tactics'`))[0].id;
     const mk = async (url) => (await q(
         `insert into agent_drafts (source_id, source_url, source_title, draft_title, draft_body_md, draft_excerpt, suggested_category_id, suggested_tags, newsworthiness)

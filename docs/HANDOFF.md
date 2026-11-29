@@ -2,13 +2,22 @@
 
 Read this first in a new session, then `docs/RUNBOOK.md` (how to do things) and `PROGRESS.md` (what each phase shipped, plus gotchas). `CLAUDE.md` is the original spec.
 
-_Last updated 2026-11-28 (Phase 6)._
+_Last updated 2026-11-29 (before Phase 7)._
 
 ## Start here (next session)
 
-**Phase 6 (the AI news agent) is built (PR #22).** See `PROGRESS.md` → Phase 6. The drafts are written by a Claude Code routine on the owner's subscription, not the paid API (owner decision: no extra spend). Once PR #22 is merged, the "CFO news agent" routine runs daily at 6 am ET and drafts show up at `/news/admin/drafts`.
+**Phases 0–6 are live, plus Apple sign-in (PR #26).** Next is **Phase 7: polish and launch** (`CLAUDE.md` → Build Order):
 
-After that comes **Phase 7**: polish and the DNS cutover (`CLAUDE.md` → Build Order).
+1. Audit log UI (`/admin/audit`).
+2. Skeleton loading states.
+3. Error boundaries and toast notifications.
+4. Sitemap, robots.txt and OpenGraph metadata. Include `/guide` and `/privacy`.
+5. A Lighthouse pass, aiming for over 90 (performance may land lower on image-heavy pages).
+6. **The DNS cutover.** Follow the checklist in `docs/RUNBOOK.md` → Cloudflare, and also:
+   - Add `https://carolinafirstandonly.com/api/calendar-connect/google/callback` to the Google OAuth client (see Phase 4 below).
+   - Add the bare domain to the Supabase redirect URLs and change the Site URL.
+   - Apple needs nothing, because its return URL is the Supabase callback.
+   - **Ask the owner before switching DNS**, because it takes the old Google Site down.
 
 The owner sends "nits" in batches between phases. Do each batch on one branch and one PR, check it in Chrome, then ask before merging. They usually say yes.
 
@@ -16,33 +25,28 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 
 | Area | State |
 |---|---|
-| Phases 0–5 | Shipped and live. Phase 5: news feed (Hot/Top/New), post pages, the admin composer and anonymous voting. Archive, war-table redesign, groups and profiles, game days (RSVPs, waitlists, calendar feeds), and calendar busy-time sync with "Who's free". |
-| Polish since Phase 4 (PRs #14–#17) | Listed in "Recent changes" below. |
-| Migrations | **0001–0023 applied** on the hosted Supabase project. 0024 (news agent) applied too. The next one is `0025`. (0023 re-dated the imported Season II and Showdown recaps by their season or event, so the home page's Recaps shows the newest first.) |
+| Phases 0–6 | Shipped and live: archive, war-table redesign, groups and profiles, game days (RSVPs, waitlists, calendar feeds), calendar busy-time sync with "Who's free", news and voting, and the AI news agent. The "CFO news agent" routine (`trig_013uA7AGZFDrmFXRB17M3Y1V`) runs daily at 6 am ET, and drafts show up at `/news/admin/drafts`. |
+| Migrations | **0001–0028 applied** on the hosted Supabase project. The next one is `0029`. |
 | Production | `main` auto-deploys to https://carolinafirstandonly.vercel.app and https://new.carolinafirstandonly.com |
-| Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task (see the RUNBOOK). |
-| Sign-in | Google works, and its branding is verified and published. Discord has an app and is configured, but a sign-in hasn't been confirmed end to end. Apple works (live 2026-11-29); members can link Google, Apple and Discord to one account under Settings → Ways to sign in (Supabase manual linking is on). Email/password works. |
-| Tests | `pnpm test:sql` (119 database checks, also run in CI), `pnpm typecheck`, `pnpm --filter @cfo/web build`, `pnpm shots --base <url> <paths>`. |
-| Old Google Site | **Fully migrated.** Seasons I–III (with Season III's 9 reference pages), the Old World Campaign (6 pages and 9 recaps), and the events. Only the index pages (Home, 40k Seasons, Events) were skipped. |
+| Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task. |
+| Sign-in | **Google, Discord, Apple and email/password all work** (verified 2026-11-29). Members can link several sign-in methods to one account under Settings → Ways to sign in. That uses Supabase manual linking, which is on. The owner's account (Paheej) has all four linked. |
+| Tests | `pnpm test:sql` (168 database checks, also run in CI), `pnpm typecheck`, `pnpm --filter @cfo/web build`, `pnpm shots --base <url> <paths>`. |
+| Old Google Site | **Fully migrated.** Only the index pages (Home, 40k Seasons, Events) were skipped. |
 
-## Recent changes (2026-11-27 to 28, PRs #14–#17)
+## Recent changes (2026-11-29, PRs #25–#27)
 
-- **Home hero (`apps/web/app/_components/CampaignHero.tsx`):**
-  - The next game day and each running campaign take turns as slides, game day first, auto-advancing every 9 s.
-  - Each slide gets its system's board: `<DungeonMap />` for D&D, `<WarTable />` otherwise.
-  - Group-only game days appear only for members.
-- **Archive index:** Campaigns are split into "Running now" and "Completed" (newest first). Special events are newest first. Reference pages live on their season's page.
-- **Archive detail pages:** the photo page head (`PageHead image=… tone="light"`). The gold badge is solid on dark bands, and pages with no photo get a light band.
-- **Wording:** the site says "recap" everywhere, never "battle report". Seasons are named "40k - Season I/II/III".
-- **Games:**
-  - 40K keeps its numbered editions (1st–11th). The owner reversed a brief "3rd/Current" consolidation.
-  - Net Epic Armageddon and Battlefleet Gothic are separate systems.
-  - Seasons and events can list **several games** (`games` jsonb, 0021). Burning Star is 40K 11th and 3rd, Epic and BFG. Drafted! is Warhammer Fantasy 5th.
-  - Admin forms have "Add another game".
-- **Groups** get a crest (`<GroupCrest />` via `lib/crest.ts`) everywhere a group is named.
-- **Game days:** `/events` has List and Calendar views. The month grid shows a "who's free" bar per day for a chosen group and time slot.
-- **Usernames** keep the case they're typed in ("Paheej"). Lookups ignore case.
-- **Content import tools:** `tools/migrate-google-site/` (`takeout.ts`, `build-old-world.mjs`, `build-season-3.mjs`). The Takeout export is at `~/Downloads/Takeout/Drive/sites/Copy of www.carolinafirstandonly.com/DRAFT`.
+- **Archive (0027):** Old World Returns!, Old World final standings, campaign winners, and a proofreading pass.
+- **Sign in with Apple:**
+  - It's live. The Apple IDs and the location of the key file are in `RUNBOOK.md` → Accounts.
+  - **The client secret expires 2027-05-31.** A reminder is in the owner's Google Calendar for 2027-05-24. To regenerate it, run `node scripts/apple-client-secret.mjs --team SNSNF4D835 --key-id C94D8ZRB9K --client-id com.carolinafirstandonly.signin --p8 ~/.apple/AuthKey_C94D8ZRB9K.p8`, copy it with `pbcopy`, and have the owner paste it into Supabase → Authentication → Providers → Apple → Secret Key. Claude may not type secrets into forms.
+  - Apple's private email relay isn't registered, because the site sends members no email. Register `carolinafirstandonly.com` in the Apple portal if email notifications are ever added.
+- **Ways to sign in** (`apps/web/app/profile/settings/SignInMethods.tsx`) uses `linkIdentity`/`unlinkIdentity`, and the last method can't be removed. Linking fails if that login already owns another account: delete the stray account first (ask the owner). `/auth/callback` now passes provider errors through as `?error=`.
+- **Usernames (0028):** they're built from the member's name ("Paul Street" → `paul_street`), then from the email's local part (never an `@privaterelay.appleid.com` address), then `user_<id>`. They're capped at 27 characters plus a number for duplicates, and the duplicate check ignores case. Accents are stripped rather than transliterated ("Zoë" → `zo`). Tests: `tools/sql-tests/tests/11-username-from-name.mjs`.
+- **Member guide** at `/guide` (`apps/web/app/guide/page.tsx`), linked as "Guide" in the nav and "Member guide" in the footer. **Update it whenever a feature changes.** It quotes real button labels.
+- **Mobile nav fix:**
+  - A global rule in `packages/ui/src/styles.css` gave `header` `position: relative; z-index: 1`. That drew the phone menu under `<main>` and stopped the header sticking. `header` is now out of that rule.
+  - The desktop nav starts at `lg` (it was `md`), because five links and the user cluster overflowed at about 780 px.
+- **Testing phone widths:** resizing Chrome doesn't work through Claude in Chrome. Instead, load the page in a 390 px-wide same-origin `<iframe>` with `javascript_tool` and zoom the screenshot.
 
 ## Owner decisions to remember
 
@@ -57,13 +61,12 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 
 0. **Phase 6:** a link to "Tabletop Gaming - The Australia Channel" if they want it (couldn't find it).
 
-1. **Apple secret expires 2027-05-31.** Regenerate before then: `node scripts/apple-client-secret.mjs --team SNSNF4D835 --key-id C94D8ZRB9K --client-id com.carolinafirstandonly.signin --p8 ~/.apple/AuthKey_C94D8ZRB9K.p8`, then the owner pastes it into Supabase → Authentication → Providers → Apple → Secret Key (Claude can't type secrets into forms).
-2. **Curse of Strahd details** (start date, DM, write-up). The season row `curse-of-strahd` has only a one-line description.
+1. **Curse of Strahd details** (start date, DM, write-up). The season row `curse-of-strahd` has only a one-line description.
 
 ## Not yet verified
 
 - The waitlist and notifications with two real accounts. The logic passes `pnpm test:sql`, but nobody has tried it live with a second person. Suggested test: sign in with Discord in a private window as a second user.
-- A Discord sign-in, end to end.
+- The phone menu on a real iPhone in Safari. The fix was checked at 390 px in Chrome.
 
 ## Phase 4: calendar busy-time sync and availability (shipped)
 
@@ -102,4 +105,4 @@ See `PROGRESS.md` → Phase 5. In short:
 
 ## Later phases
 
-6 the AI news agent (built, see above), 7 polish and the DNS cutover. See `CLAUDE.md` → Build Order.
+7 polish and the DNS cutover (next). See `CLAUDE.md` → Build Order.

@@ -8,6 +8,15 @@ spec) before starting a new phase.
 
 ---
 
+## Archive cleanup before Phase 7 (0027)
+
+**2026-11-29**, branch `old-world-returns`. `0027_old_world_returns.sql` is generated from the live text (bodies set in full), so re-dump and regenerate it if anyone edits archive text in the admin first.
+- New campaign **Old World Returns!** (2024, Feb–Dec): PJ's 2024 Old World games. The nine battle reports moved there from the Old World Campaign, and the "PJ's 2024 Old World Games" page became its overview (every game listed in one format, with the 2024 stats).
+- The Old World Campaign's status page is now **Final Standings**: a table and per-army territories from the last update (July 20, 2025) of the campaign's Google Slides deck.
+- Finished campaigns open with a `**Winner(s):**` line. Season I none, Season II Chaos (Mike Holstein, Justin Nolan, Paul Street, William Baucom), Season III Tyranids (Justin Nolan, Pat Morton), Old World Andrew Denson's Chaos Daemons (3 wins, 0 losses, 1 draw). The 40K winners come from the old site's home page.
+- Proofreading pass over every season, page, recap and event: typos, "Daemon VP" pasted into non-Daemon reports, a duplicated paragraph, a Season II page that opened with "Season 3 Campaign", Phase Two's reinforcements naming the wrong faction, dead Google Sites `#h.` anchors and `carolinafirstandonly.com/...` links, and the stray "2024." footer.
+- `tools/sql-tests/tests/10-old-world-returns.mjs` checks all of it.
+
 ## Phase 6 — AI news agent ✅ (code) — waiting on the merge and the routine
 
 **Built 2026-11-28** on branch `phase-6-news-agent` (PR #22). Migration 0024 is applied.

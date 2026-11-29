@@ -10,7 +10,8 @@ export default async function ({ q, check }) {
         (select count(*)::int from archive_pages p where p.season_id = s.id) pages,
         (select count(*)::int from recaps r where r.season_id = s.id) recaps
         from seasons s where s.slug = 'old-world-campaign'`))[0];
-    check('Old World campaign: completed, Fantasy, 6 pages, 9 recaps', ow?.status === 'completed' && ow.game_system === 'Warhammer Fantasy' && ow.pages === 6 && ow.recaps === 9, ow);
+    // 0027 moved the nine 2024 battle reports (and their index page) to Old World Returns!.
+    check('Old World campaign: completed, Fantasy, 5 pages, no recaps', ow?.status === 'completed' && ow.game_system === 'Warhammer Fantasy' && ow.pages === 5 && ow.recaps === 0, ow);
     const stray = (await q(`select count(*)::int n from recaps where slug like 'ow-%' and body_md ~ '\\]\\([^)/:]*\\.html\\)'`))[0].n;
     check('Old World recaps have no .html links', stray === 0, stray);
 

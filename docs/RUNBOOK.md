@@ -49,7 +49,7 @@ How to get things done on this project without the owner doing it by hand. Read 
 - `NEXT_PUBLIC_SITE_URL` is a **Config** variable (not Secret, since `NEXT_PUBLIC_` values are public anyway): `https://carolinafirstandonly.com` in Production, `https://carolinafirstandonly.vercel.app` in Preview. Changing a Secret to Config means `vercel env rm` then `vercel env add … --type config`.
 - Supabase: the Site URL is the bare domain. The redirect URLs are the bare domain, `new.`, `vercel.app` and localhost, each with `/**`.
 - Google OAuth client: the bare domain's `/api/calendar-connect/google/callback` was added.
-- **Not changed:** the Google Branding home page and privacy links still point at `new.carolinafirstandonly.com`, which still works. Branding is verified, and editing it may send it back for review, so ask the owner first.
+- **Not changed:** the Google Branding home page and privacy links still point at `new.carolinafirstandonly.com`, which still works. The owner chose to keep them (2026-11-29), because editing verified branding may send it back for review. Don't change them unless asked.
 - Members' calendar feed links include the host. Old `vercel.app` and `new.` links keep working, and new ones use the bare domain.
 
 ## Everyday commands

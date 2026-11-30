@@ -15,8 +15,7 @@ _Last updated 2026-11-29 (Phase 7 done, site launched on the bare domain)._
 5. ✅ Lighthouse pass (PR #31): accessibility 98–100, best practices and SEO 100, performance 69–90. See `PROGRESS.md` → Phase 7, part 2.
 6. ✅ **DNS cutover (2026-11-29).** `carolinafirstandonly.com` serves the new site, and `www` redirects to it. Details are in `RUNBOOK.md` → DNS. Google sign-in was checked live on the bare domain.
 
-**Phase 7 is done.** Left for the owner to decide:
-- Whether to switch the Google Branding home page and privacy links to the bare domain. That may trigger a branding re-review.
+**Phase 7 is done.** Google Branding links stay on `new.carolinafirstandonly.com` (owner decision, 2026-11-29: don't risk a branding re-review). Left for the owner to decide:
 - Whether to delete the old Google Site. Nothing on the new site depends on it: all 196 images are on ImageKit. Some archive pages link to Google Docs, Sheets, Slides and Drive files, which live in Drive, not on the site.
 
 The owner sends "nits" in batches between phases. Do each batch on one branch and one PR, check it in Chrome, then ask before merging. They usually say yes.

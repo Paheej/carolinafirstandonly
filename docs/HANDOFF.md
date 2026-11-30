@@ -12,7 +12,7 @@ _Last updated 2026-11-29 (Phase 7 in progress)._
 2. ✅ Skeleton loading states.
 3. ✅ Error boundaries and toast notifications.
 4. ✅ Sitemap, robots.txt and OpenGraph metadata, `/guide` and `/privacy` included. Items 1–4 shipped in PR #30 (see `PROGRESS.md` → Phase 7, part 1).
-5. A Lighthouse pass, aiming for over 90 (performance may land lower on image-heavy pages).
+5. ✅ Lighthouse pass (PR #31): accessibility 98–100, best practices and SEO 100, performance 69–90. See `PROGRESS.md` → Phase 7, part 2.
 6. **The DNS cutover.** Follow the checklist in `docs/RUNBOOK.md` → Cloudflare, and also:
    - Add `https://carolinafirstandonly.com/api/calendar-connect/google/callback` to the Google OAuth client (see Phase 4 below).
    - Add the bare domain to the Supabase redirect URLs and change the Site URL.

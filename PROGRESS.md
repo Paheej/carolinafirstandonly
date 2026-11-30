@@ -8,6 +8,22 @@ spec) before starting a new phase.
 
 ---
 
+## Phase 7, part 2: Lighthouse pass (PR #31)
+
+Lighthouse 12, mobile, on `/`, `/archive`, a recap, `/news`, `/events` and `/guide`:
+
+| | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Before (production) | 46–86 | 98–100 | 96 | 91–92 |
+| After (local production build) | 69–90 | 98–100 | 100 | 100 |
+
+- **Metadata in `<head>`:** Next 15 streams `<title>` and meta tags into the body for most user agents, Googlebot included, so Lighthouse counted the description as missing. `htmlLimitedBots: /.*/` in `next.config.mjs` puts them in `<head>` for everyone.
+- **FingerprintJS** cost 3.5 s of main thread on `/news` (mobile CPU). It now starts on hover, focus or touch of the vote buttons, not on page load (`VoteControl.tsx`).
+- **Images:** markdown images are lazy, decode async and use ImageKit `tr=w-1400` (`MarkdownRender`). Recap photos use `w-900`.
+- **Fonts:** Source Serif 4 dropped the `opsz` axis. Preloaded fonts went from 342 KB to 193 KB.
+- **Favicon:** `app/icon.svg` (gold shield on black). The missing `/favicon.ico` was the console error.
+- **What's left:** LCP is about 4 s on simulated slow 4G. It's text (the page title or the nav's site name) waiting on CSS, fonts and JS, not an image. Further gains would mean dropping a web font or inlining CSS. Not worth it for now.
+
 ## Phase 7, part 1 — polish (0029–0030, PRs #29–#30)
 
 - **0029:** Gun Club (`Target` icon) and Tecmo Super Bowl (`Trophy` icon) added to the game systems. Neither has editions.

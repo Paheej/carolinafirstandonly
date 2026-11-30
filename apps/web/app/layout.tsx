@@ -18,7 +18,8 @@ const archivo = Archivo({
 const sourceSerif = Source_Serif_4({
     subsets: ['latin'],
     style: ['normal', 'italic'],
-    axes: ['opsz'],
+    // No 'opsz' axis: it added about 30% to each Source Serif file, and the
+    // optical sizes barely differ at body-text sizes.
     variable: '--font-source-serif',
     display: 'swap',
 });

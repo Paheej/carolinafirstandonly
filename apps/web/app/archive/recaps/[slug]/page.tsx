@@ -122,10 +122,11 @@ export default async function RecapPage({ params }: PageProps) {
                                 <li key={photo.file_id ?? `${photo.url}-${i}`}>
                                     <a href={photo.url} target="_blank" rel="noopener noreferrer">
                                         <img
-                                            src={photo.url}
+                                            src={sizedImage(photo.url, 900)}
                                             alt={photo.caption ?? ''}
                                             className="block w-full rounded-[2px]"
                                             loading="lazy"
+                                            decoding="async"
                                         />
                                     </a>
                                     {photo.caption ? (

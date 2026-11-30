@@ -3,7 +3,10 @@
 import * as React from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
-// One FingerprintJS run per page view, started on load so the first click is quick.
+// One FingerprintJS run per page view. It costs seconds of main thread on a
+// phone, so it starts when someone looks like voting (hover, focus or touch on
+// the buttons), not on page load. A returning visitor's cfo_vid cookie is used
+// first anyway.
 let visitorPromise: Promise<string | null> | null = null;
 function visitorId(): Promise<string | null> {
     visitorPromise ??= import('@fingerprintjs/fingerprintjs')
@@ -32,9 +35,7 @@ export function VoteControl({ postId, title, upvotes, downvotes, myVote, layout 
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
-    React.useEffect(() => {
-        void visitorId();
-    }, []);
+    const warm = () => void visitorId();
 
     async function cast(dir: 1 | -1) {
         if (busy) return;
@@ -76,7 +77,12 @@ export function VoteControl({ postId, title, upvotes, downvotes, myVote, layout 
         }`;
 
     return (
-        <div className={layout === 'column' ? 'flex w-12 shrink-0 flex-col items-center gap-1' : 'flex items-center gap-2'}>
+        <div
+            className={layout === 'column' ? 'flex w-12 shrink-0 flex-col items-center gap-1' : 'flex items-center gap-2'}
+            onPointerEnter={warm}
+            onFocus={warm}
+            onTouchStart={warm}
+        >
             <button
                 type="button"
                 className={arrow(state.mine === 1, 'up')}

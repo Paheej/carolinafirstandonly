@@ -1,5 +1,5 @@
 import * as React from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
@@ -38,12 +38,31 @@ const schema = {
  * Prose styling is hand-rolled in CSS rather than via @tailwindcss/typography
  * so the parchment palette and EB Garamond headings carry through cleanly.
  */
+/** ImageKit images are resized to the prose column (about 70ch) at 2x. */
+function proseImageSrc(src: string): string {
+    if (!src.includes('ik.imagekit.io') || /[?&]tr=/.test(src)) return src;
+    return `${src}${src.includes('?') ? '&' : '?'}tr=w-1400`;
+}
+
+const components: Components = {
+    img: ({ node: _node, src, alt, loading, ...rest }) => (
+        <img
+            {...rest}
+            src={typeof src === 'string' ? proseImageSrc(src) : src}
+            alt={alt ?? ''}
+            loading={loading ?? 'lazy'}
+            decoding="async"
+        />
+    ),
+};
+
 export function MarkdownRender({ source, className }: MarkdownRenderProps) {
     return (
         <div className={cn('cfo-prose', className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
+                components={components}
             >
                 {source}
             </ReactMarkdown>

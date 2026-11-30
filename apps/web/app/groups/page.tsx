@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { EmptyState, GroupCrest, PageHead, buttonClasses } from '@cfo/ui';
 import { getSystemIconMap } from '@/lib/archive';
 import { crestFor } from '@/lib/crest';
@@ -10,10 +11,11 @@ import { excerpt } from '@/lib/markdown';
 import { Notice, first } from './_components/Notice';
 import { POLICY_LABEL } from './_components/GroupFields';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'Groups',
     description: 'Play groups in the club: campaigns, game nights and the people in them.',
-};
+    path: '/groups',
+});
 
 const ROLE_LABEL = { owner: 'You own this', admin: 'You help run this', member: 'You’re a member' } as const;
 

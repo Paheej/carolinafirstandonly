@@ -1,4 +1,9 @@
-/** Shows the ?notice= / ?error= message a form action redirected back with. */
+import { Toast } from '@/app/_components/Toast';
+
+/**
+ * Shows the ?notice= / ?error= message a form action redirected back with.
+ * Errors stay inline where the form is; a notice (success) is a toast.
+ */
 export function Notice({ notice, error }: { notice?: string; error?: string }) {
     if (error) {
         return (
@@ -9,9 +14,7 @@ export function Notice({ notice, error }: { notice?: string; error?: string }) {
     }
     if (notice) {
         return (
-            <p role="status" className="cfo-ui mt-6 rounded-[3px] border border-success/40 bg-success/10 px-4 py-3 text-success">
-                {notice}
-            </p>
+            <Toast message={notice} />
         );
     }
     return null;

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { shareMeta } from '@/lib/seo';
 import { EmptyState, PageHead, buttonClasses } from '@cfo/ui';
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
@@ -11,10 +12,11 @@ import { MonthCalendar, type CalendarDay, type CalendarEvent } from './_componen
 import { Notice, first } from '@/app/groups/_components/Notice';
 import { EventList } from './_components/EventList';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
     title: 'Game days',
     description: 'Upcoming game days: 40K, D&D and the rest. RSVP and add them to your calendar.',
-};
+    path: '/events',
+});
 
 export default async function EventsPage({
     searchParams,

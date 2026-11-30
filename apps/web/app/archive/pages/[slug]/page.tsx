@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
+import { shareMeta } from '@/lib/seo';
+import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
 import { MarkdownRender, PageHead } from '@cfo/ui';
 import { getArchivePageBySlug } from '@/lib/archive';
 
@@ -13,7 +14,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const page = await getArchivePageBySlug(slug);
     if (!page) return { title: 'Page not found' };
-    return { title: page.title };
+    return shareMeta({
+        title: page.title,
+        description: excerpt(stripLeadingTitle(page.body_md ?? '', page.title), 180),
+        path: `/archive/pages/${page.slug}`,
+        image: firstImageUrl(page.body_md),
+    });
 }
 
 export default async function ArchivePagePage({ params }: PageProps) {

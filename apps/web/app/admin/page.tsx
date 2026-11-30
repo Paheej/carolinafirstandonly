@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 import { Card, CardBody } from '@cfo/ui';
-import { ShieldCheck, BookMarked, Inbox, Newspaper, Bot } from 'lucide-react';
+import { ShieldCheck, BookMarked, Inbox, Newspaper, Bot, History } from 'lucide-react';
 import { countAgentDrafts } from '@/lib/agent/admin';
 import { createServerSupabase } from '@cfo/database/server';
 import { getCurrentUser } from '@/lib/auth';
@@ -47,8 +47,7 @@ export default async function AdminIndexPage() {
                     Admin dashboard
                 </h1>
                 <p className="text-graphite-soft">
-                    A growing index of admin areas. User moderation and audit
-                    views land in later phases.
+                    Everything admins look after, in one place.
                 </p>
             </header>
 
@@ -140,6 +139,24 @@ export default async function AdminIndexPage() {
                                 <p className="text-sm text-graphite-soft">
                                     Drafts the agent wrote from the sites it follows, its
                                     runs and its sources. The number is how many drafts are waiting.
+                                </p>
+                            </CardBody>
+                        </Card>
+                    </Link>
+                </li>
+                <li>
+                    <Link href="/admin/audit" className="block no-underline">
+                        <Card interactive className="h-full">
+                            <CardBody className="flex h-full flex-col gap-3 px-6 py-6">
+                                <div className="flex items-center gap-2">
+                                    <History size={18} className="text-gold-deep" />
+                                    <h2 className="font-display text-xl text-graphite">
+                                        Audit log
+                                    </h2>
+                                </div>
+                                <p className="text-sm text-graphite-soft">
+                                    Who changed what: archive content, news, recap reviews,
+                                    admin access, agent sources and game systems.
                                 </p>
                             </CardBody>
                         </Card>

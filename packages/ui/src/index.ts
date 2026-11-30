@@ -14,6 +14,8 @@ export type { BadgeProps } from './Badge';
 export { SystemPill, ALLOWED_SYSTEM_ICONS } from './SystemPill';
 export type { SystemPillProps } from './SystemPill';
 export { Skeleton } from './Skeleton';
+export { PageSkeleton } from './PageSkeleton';
+export type { PageSkeletonProps } from './PageSkeleton';
 export { MarkdownRender } from './MarkdownRender';
 export type { MarkdownRenderProps } from './MarkdownRender';
 export { MarkdownEditor } from './MarkdownEditor';

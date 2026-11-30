@@ -37,21 +37,20 @@ How to get things done on this project without the owner doing it by hand. Read 
 
 | Record | Value | Note |
 |---|---|---|
-| `A carolinafirstandonly.com` | `198.49.23.145` | Old Google Sites. Replace at cutover. |
-| `CNAME www` | `ghs.googlehosted.com` | Old Google Sites. Replace at cutover. |
+| `A carolinafirstandonly.com` | `76.76.21.21` | Vercel, **DNS only**. Switched from Google Sites (`198.49.23.145`) on 2026-11-29. |
+| `CNAME www` | `cname.vercel-dns.com` | Vercel, **DNS only**. Vercel 308-redirects `www` to the bare domain. Was `ghs.googlehosted.com`. |
 | `A new` | `76.76.21.21` | Vercel. **DNS only (grey cloud)**, because Vercel handles TLS. |
 | `TXT @` | `google-site-verification=…` | Search Console. Keep. |
 | `MX` x3 and the SPF/DKIM TXT records | Cloudflare Email Routing | Keep. |
 
-**Cutover checklist (Phase 7):**
+**Cutover (done 2026-11-29):**
 
-1. In Vercel, add `carolinafirstandonly.com` and `www`.
-2. In Cloudflare, point the apex at `76.76.21.21` and `www` at `cname.vercel-dns.com`, both DNS only.
-3. If Vercel is slow to issue a certificate, run `vercel certs issue <domain>`.
-4. Set `NEXT_PUBLIC_SITE_URL` in Vercel (production) to the new domain, then redeploy.
-5. Change the Supabase Site URL and add the new redirect URL.
-6. Update the home page and privacy URLs in Google Branding.
-7. Members' calendar feed links include the host. Old `vercel.app` links keep working, but the new ones will use the new domain.
+- Vercel: the project has `carolinafirstandonly.com`, `www` (308 to the bare domain), `new.` and `carolinafirstandonly.vercel.app`. The certificate is from Let's Encrypt and Vercel renews it.
+- `NEXT_PUBLIC_SITE_URL` is a **Config** variable (not Secret, since `NEXT_PUBLIC_` values are public anyway): `https://carolinafirstandonly.com` in Production, `https://carolinafirstandonly.vercel.app` in Preview. Changing a Secret to Config means `vercel env rm` then `vercel env add … --type config`.
+- Supabase: the Site URL is the bare domain. The redirect URLs are the bare domain, `new.`, `vercel.app` and localhost, each with `/**`.
+- Google OAuth client: the bare domain's `/api/calendar-connect/google/callback` was added.
+- **Not changed:** the Google Branding home page and privacy links still point at `new.carolinafirstandonly.com`, which still works. The owner chose to keep them (2026-11-29), because editing verified branding may send it back for review. Don't change them unless asked.
+- Members' calendar feed links include the host. Old `vercel.app` and `new.` links keep working, and new ones use the bare domain.
 
 ## Everyday commands
 

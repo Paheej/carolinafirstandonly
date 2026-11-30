@@ -2,22 +2,21 @@
 
 Read this first in a new session, then `docs/RUNBOOK.md` (how to do things) and `PROGRESS.md` (what each phase shipped, plus gotchas). `CLAUDE.md` is the original spec.
 
-_Last updated 2026-11-29 (Phase 7 in progress)._
+_Last updated 2026-11-29 (Phase 7 done, site launched on the bare domain)._
 
 ## Start here (next session)
 
-**Phases 0–6 are live, plus Apple sign-in (PR #26).** Next is **Phase 7: polish and launch** (`CLAUDE.md` → Build Order):
+**Phases 0–7 are live.** Phase 7 (polish and launch, `CLAUDE.md` → Build Order):
 
 1. ✅ Audit log UI (`/admin/audit`, triggers in 0030).
 2. ✅ Skeleton loading states.
 3. ✅ Error boundaries and toast notifications.
 4. ✅ Sitemap, robots.txt and OpenGraph metadata, `/guide` and `/privacy` included. Items 1–4 shipped in PR #30 (see `PROGRESS.md` → Phase 7, part 1).
 5. ✅ Lighthouse pass (PR #31): accessibility 98–100, best practices and SEO 100, performance 69–90. See `PROGRESS.md` → Phase 7, part 2.
-6. **The DNS cutover.** Follow the checklist in `docs/RUNBOOK.md` → Cloudflare, and also:
-   - Add `https://carolinafirstandonly.com/api/calendar-connect/google/callback` to the Google OAuth client (see Phase 4 below).
-   - Add the bare domain to the Supabase redirect URLs and change the Site URL.
-   - Apple needs nothing, because its return URL is the Supabase callback.
-   - **Ask the owner before switching DNS**, because it takes the old Google Site down.
+6. ✅ **DNS cutover (2026-11-29).** `carolinafirstandonly.com` serves the new site, and `www` redirects to it. Details are in `RUNBOOK.md` → DNS. Google sign-in was checked live on the bare domain.
+
+**Phase 7 is done.** Google Branding links stay on `new.carolinafirstandonly.com` (owner decision, 2026-11-29: don't risk a branding re-review). Left for the owner to decide:
+- Whether to delete the old Google Site. Nothing on the new site depends on it: all 196 images are on ImageKit. Some archive pages link to Google Docs, Sheets, Slides and Drive files, which live in Drive, not on the site.
 
 The owner sends "nits" in batches between phases. Do each batch on one branch and one PR, check it in Chrome, then ask before merging. They usually say yes.
 
@@ -27,10 +26,10 @@ The owner sends "nits" in batches between phases. Do each batch on one branch an
 |---|---|
 | Phases 0–6 | Shipped and live: archive, war-table redesign, groups and profiles, game days (RSVPs, waitlists, calendar feeds), calendar busy-time sync with "Who's free", news and voting, and the AI news agent. The "CFO news agent" routine (`trig_013uA7AGZFDrmFXRB17M3Y1V`) runs daily at 6 am ET, and drafts show up at `/news/admin/drafts`. |
 | Migrations | **0001–0030 applied** on the hosted Supabase project. The next one is `0031`. |
-| Production | `main` auto-deploys to https://carolinafirstandonly.vercel.app and https://new.carolinafirstandonly.com |
-| Bare domain | `carolinafirstandonly.com` still serves the old Google Sites page. Cutover is a Phase 7 task. |
+| Production | `main` auto-deploys to **https://carolinafirstandonly.com** (also `www`, `new.` and `carolinafirstandonly.vercel.app`) |
+| Bare domain | Live on Vercel since 2026-11-29. The old Google Site is no longer served there. |
 | Sign-in | **Google, Discord, Apple and email/password all work** (verified 2026-11-29). Members can link several sign-in methods to one account under Settings → Ways to sign in. That uses Supabase manual linking, which is on. The owner's account (Paheej) has all four linked. |
-| Tests | `pnpm test:sql` (168 database checks, also run in CI), `pnpm typecheck`, `pnpm --filter @cfo/web build`, `pnpm shots --base <url> <paths>`. |
+| Tests | `pnpm test:sql` (183 database checks, also run in CI), `pnpm typecheck`, `pnpm --filter @cfo/web build`, `pnpm shots --base <url> <paths>`. |
 | Old Google Site | **Fully migrated.** Only the index pages (Home, 40k Seasons, Events) were skipped. |
 
 ## Recent changes (2026-11-29, PRs #25–#27)

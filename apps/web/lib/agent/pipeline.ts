@@ -5,7 +5,8 @@ import { configOf, fetchSource, loadContent, type SourceItem } from './fetchers'
 /**
  * The news agent is split in two so it never calls the paid Claude API:
  *   1. GET  /api/agent/candidates  — this site reads the sources, drops what it
- *      has seen, and returns the new items' text (getCandidates).
+ *      has seen, and returns the new items' text, plus the pending and recently
+ *      discarded drafts so the routine doesn't repeat them (getCandidates).
  *   2. A Claude Code routine on the owner's subscription writes a draft for
  *      each item worth sharing, then
  *   3. POST /api/agent/drafts       — stores them for review (ingestDrafts).
@@ -21,6 +22,9 @@ const MAX_LOOKBACK_DAYS = 7;
 /** Per item, about 3,000 tokens: plenty for a news summary, and keeps the routine's context small. */
 const CANDIDATE_CHARS = 12_000;
 const DAY = 86_400_000;
+/** How far back discarded drafts are reported to the routine, so it doesn't write them again. */
+const DISCARDED_LOOKBACK_DAYS = 30;
+const MAX_RECENT_DRAFTS = 200;
 
 export const CATEGORY_SLUGS = ['official_news', 'tactics', 'painting', 'lore', 'community', 'industry'] as const;
 
@@ -38,8 +42,22 @@ export interface CandidateOut {
     content: string;
 }
 
+/** A draft that isn't on the public news page: still waiting for review, or turned down. */
+export interface RecentDraftOut {
+    title: string;
+    excerpt: string | null;
+    status: 'pending' | 'discarded';
+    source_url: string;
+    created_at: string;
+}
+
 /** Step 1: read the sources and open a run. */
-export async function getCandidates(): Promise<{ run_id: string; items: CandidateOut[]; problems: { source: string; message: string }[] }> {
+export async function getCandidates(): Promise<{
+    run_id: string;
+    items: CandidateOut[];
+    recent_drafts: RecentDraftOut[];
+    problems: { source: string; message: string }[];
+}> {
     const db = createServiceSupabase();
     // A run left open for over an hour never came back.
     await db
@@ -72,13 +90,37 @@ export async function getCandidates(): Promise<{ run_id: string; items: Candidat
         }
     }
 
+    const recent_drafts = await recentDrafts(db, problems);
+
     const { data: run, error } = await db
         .from('agent_runs')
         .insert({ trigger: 'cron', model: 'claude-code-routine', items_found: items.length, errors: problems as unknown as Json })
         .select('id')
         .single();
     if (error || !run) throw new Error(error?.message ?? 'Could not start a run.');
-    return { run_id: run.id, items, problems };
+    return { run_id: run.id, items, recent_drafts, problems };
+}
+
+/** Every pending draft, plus those discarded lately. A failure here is reported but doesn't stop the run. */
+async function recentDrafts(db: Db, problems: { source: string; message: string }[]): Promise<RecentDraftOut[]> {
+    const since = new Date(Date.now() - DISCARDED_LOOKBACK_DAYS * DAY).toISOString();
+    const { data, error } = await db
+        .from('agent_drafts')
+        .select('draft_title, draft_excerpt, status, source_url, created_at')
+        .or(`status.eq.draft,and(status.eq.discarded,created_at.gte.${since})`)
+        .order('created_at', { ascending: false })
+        .limit(MAX_RECENT_DRAFTS);
+    if (error) {
+        problems.push({ source: 'Recent drafts', message: error.message.slice(0, 300) });
+        return [];
+    }
+    return data.map((d) => ({
+        title: d.draft_title,
+        excerpt: d.draft_excerpt,
+        status: d.status === 'discarded' ? 'discarded' : 'pending',
+        source_url: d.source_url,
+        created_at: d.created_at,
+    }));
 }
 
 export interface IncomingDraft {

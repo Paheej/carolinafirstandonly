@@ -114,6 +114,7 @@ supabase db push --workdir packages/database --yes </dev/null    # apply
 - **Env:** `AGENT_INGEST_SECRET` (the routine's bearer token, also written in the routine's prompt; if you rotate it, update both), `YOUTUBE_API_KEY` (key "CFO news agent (YouTube)" in Google Cloud, restricted to YouTube Data API v3).
 - **Check the site side by hand:** `curl -H "Authorization: Bearer $AGENT_INGEST_SECRET" https://carolinafirstandonly.vercel.app/api/agent/candidates`. This opens a run; it's marked failed after an hour if no drafts come back.
 - **What it did:** `/news/admin/drafts` → Recent runs. Each source's last error shows on `/news/admin/sources`. Routine logs: RemoteTrigger `list_runs` / `get_run_log`.
+- **Avoiding repeats:** the routine's prompt (step 1b) checks `/news?sort=new` and the `recent_drafts` list from `candidates` (all pending drafts, plus those discarded in the last 30 days).
 - **Add a source:** insert into `agent_sources`. For YouTube, get the ID with `node scripts/resolve-youtube-channels.mjs @handle`. `config` takes `link_pattern`, `exclude_pattern` (regexes on item URLs) and `max_items`.
 - **Re-read a link it passed over:** delete its row from `agent_seen_urls` (service role).
 

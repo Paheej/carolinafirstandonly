@@ -14,7 +14,7 @@ import {
     type TimelineEntry,
 } from '@/lib/archive';
 import { SystemPills } from './_components/SystemPills';
-import { excerpt, externalLabel, firstImageUrl, sizedImage } from '@/lib/markdown';
+import { excerpt, externalLabel, sizedImage } from '@/lib/markdown';
 import { getNextGameDay } from '@/lib/events';
 import { fmtNewsDate, getNewsCategories, listNews } from '@/lib/news';
 import { fmtDay, fmtTimeRange } from '@/lib/time';
@@ -143,12 +143,12 @@ export default async function HomePage() {
                     ) : (
                         <ul>
                             {recaps.map((r) => {
-                                const img = r.photos[0]?.url ?? firstImageUrl(r.body_md);
+                                const img = r.image;
                                 const blurb = excerpt(r.body_md, 160);
                                 return (
                                     <li key={r.id} className="border-b border-graphite/15 first:pt-0">
                                         <Link
-                                            href={`/archive/recaps/${r.slug}`}
+                                            href={r.href}
                                             className="group grid gap-5 py-5 no-underline sm:grid-cols-[9rem_minmax(0,1fr)]"
                                         >
                                             {img ? (

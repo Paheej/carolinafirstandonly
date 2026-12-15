@@ -11,12 +11,13 @@ export interface MarkdownRenderProps {
     className?: string;
 }
 
-// Extend the default sanitize schema to allow <figure>/<figcaption> and a
-// small set of safe <img> attributes. Anything else (script, iframe, on*,
-// javascript: urls) is still stripped by rehype-sanitize.
+// Extend the default sanitize schema to allow <figure>/<figcaption>, a small
+// set of safe <img> attributes, and plain <video>/<source> clips (no autoplay;
+// src and poster must be http(s) or relative). Anything else (script, iframe,
+// on*, javascript: urls) is still stripped by rehype-sanitize.
 const schema = {
     ...defaultSchema,
-    tagNames: [...(defaultSchema.tagNames ?? []), 'figure', 'figcaption'],
+    tagNames: [...(defaultSchema.tagNames ?? []), 'figure', 'figcaption', 'video', 'source'],
     attributes: {
         ...defaultSchema.attributes,
         img: [
@@ -26,12 +27,29 @@ const schema = {
             'width',
             'height',
         ],
+        video: [
+            'src',
+            'poster',
+            'controls',
+            'playsInline',
+            'preload',
+            'muted',
+            'loop',
+            'width',
+            'height',
+        ],
+        source: ['src', 'type'],
+    },
+    protocols: {
+        ...defaultSchema.protocols,
+        poster: ['http', 'https'],
     },
 };
 
 /**
  * Markdown renderer that supports a small whitelist of raw HTML (figure,
- * figcaption, img) so seeded content can include captioned images.
+ * figcaption, img, video, source) so seeded content can include captioned
+ * images and clips.
  * User-submitted content still goes through rehype-sanitize, so scripts,
  * iframes, on* handlers, and javascript: URLs are stripped.
  *

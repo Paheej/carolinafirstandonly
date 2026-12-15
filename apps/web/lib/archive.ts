@@ -9,6 +9,7 @@ import type {
     GameEdition,
     GameRef,
 } from '@cfo/database/types';
+import { firstImageUrl } from './markdown';
 
 /**
  * Server-side data access for the public archive routes. Centralised here
@@ -179,17 +180,69 @@ export async function getRecapTargets(): Promise<RecapTargetSummary> {
     };
 }
 
-/** Latest published recaps that have a real write-up (skips placeholder stubs). */
-export async function getLatestRecaps(limit = 4): Promise<Recap[]> {
+/** A write-up for the home page: a recap, or a past special event whose description is its recap. */
+export interface LatestRecap {
+    id: string;
+    title: string;
+    href: string;
+    /** ISO date or timestamp, for ordering. */
+    date: string;
+    body_md: string;
+    image: string | null;
+}
+
+/**
+ * The newest write-ups, recaps and special events together. An event that has
+ * a published recap of its own is left out, so it isn't listed twice.
+ */
+export async function getLatestRecaps(limit = 4): Promise<LatestRecap[]> {
     const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
-        .from('recaps')
-        .select('*')
-        .not('published_at', 'is', null)
-        .not('body_md', 'ilike', '_This page existed as a placeholder%')
-        .order('published_at', { ascending: false })
-        .limit(limit);
-    return data ?? [];
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    const [recaps, events, covered] = await Promise.all([
+        supabase
+            .from('recaps')
+            .select('*')
+            .not('published_at', 'is', null)
+            .not('body_md', 'ilike', '_This page existed as a placeholder%')
+            .order('published_at', { ascending: false })
+            .limit(limit),
+        // Until its day, an event's description is the invite, not a recap.
+        supabase
+            .from('archive_events')
+            .select('*')
+            .not('description_md', 'is', null)
+            .lte('event_date', today)
+            .order('event_date', { ascending: false }),
+        supabase
+            .from('recaps')
+            .select('archive_event_id')
+            .not('archive_event_id', 'is', null)
+            .not('published_at', 'is', null),
+    ]);
+    const coveredIds = new Set((covered.data ?? []).map((r) => r.archive_event_id));
+
+    return [
+        ...(recaps.data ?? []).map((r) => ({
+            id: r.id,
+            title: r.title,
+            href: `/archive/recaps/${r.slug}`,
+            date: r.published_at ?? '',
+            body_md: r.body_md,
+            image: r.photos[0]?.url ?? firstImageUrl(r.body_md),
+        })),
+        ...(events.data ?? [])
+            .filter((e) => !coveredIds.has(e.id))
+            .map((e) => ({
+                id: e.id,
+                title: e.name,
+                href: `/archive/events/${e.slug}`,
+                date: e.event_date ?? '',
+                body_md: e.description_md ?? '',
+                image: e.hero_image_url ?? firstImageUrl(e.description_md),
+            })),
+    ]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, limit);
 }
 
 /** Campaigns being played now, featured on the home page. */

@@ -81,6 +81,7 @@ supabase migration list --workdir packages/database </dev/null   # see what's ap
 supabase db push --workdir packages/database --yes </dev/null    # apply
 ```
 
+- **Content changes take up to an hour to show**, because public pages are cached. To see them now, save any season in the admin (drops the home page and archive) or redeploy. See `PROGRESS.md` → Active CPU.
 - **Always redirect stdin from `/dev/null`.** Otherwise the CLI waits on a password prompt and hangs. `timeout` doesn't exist on macOS.
 - **Quick read-only checks** go through the REST API with the anon key. Load the env with `set -a; . apps/web/.env.local; set +a`, then:
   `curl "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/seasons?select=slug" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY"`

@@ -46,7 +46,10 @@ function Board({ gameSystem }: { gameSystem: string | null }) {
  * reduced motion.
  */
 export function CampaignHero({ slides, footer }: { slides: HeroSlide[]; footer?: ReactNode }) {
-    const [index, setIndex] = useState(0);
+    // By id, not position: a member's game day can be added after the page loads.
+    const [activeId, setActiveId] = useState<string | null>(null);
+    const index = Math.max(0, slides.findIndex((x) => x.id === activeId));
+    const nextId = slides[(index + 1) % slides.length]!.id;
     const [paused, setPaused] = useState(false);
     const [picked, setPicked] = useState(false);
     const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -55,14 +58,14 @@ export function CampaignHero({ slides, footer }: { slides: HeroSlide[]; footer?:
     useEffect(() => {
         if (!many || paused || picked) return;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), ROTATE_MS);
-        return () => clearInterval(t);
-    }, [many, paused, picked, slides.length]);
+        const t = setTimeout(() => setActiveId(nextId), ROTATE_MS);
+        return () => clearTimeout(t);
+    }, [many, paused, picked, nextId]);
 
     const s = slides[index]!;
 
     const pick = (i: number, focus = false) => {
-        setIndex(i);
+        setActiveId(slides[i]!.id);
         setPicked(true);
         if (focus) tabs.current[i]?.focus();
     };

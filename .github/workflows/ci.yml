@@ -37,5 +37,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key
           NEXT_PUBLIC_ADMIN_EMAILS: ci@example.com
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          # There's no database here, so let the cached pages prerender empty.
+          # Never set this on Vercel (see packages/database/src/must.ts).
+          ALLOW_EMPTY_BUILD: '1'
         run: pnpm --filter @cfo/web build
 

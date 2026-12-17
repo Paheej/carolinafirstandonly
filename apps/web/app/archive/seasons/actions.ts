@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidateArchive } from '@/lib/revalidate';
 import { createServerSupabase } from '@cfo/database/server';
 import { isAdminEmail } from '@cfo/shared';
 import type { SeasonFormValues } from './_components/SeasonForm';
@@ -68,7 +68,7 @@ export async function createSeason(values: SeasonFormValues): Promise<SeasonActi
         .insert({ ...rowFromValues(values), display_order: nextOrder });
     if (error) return { ok: false, error: error.message };
 
-    revalidatePath('/archive');
+    revalidateArchive();
     redirect(`/archive/seasons/${values.slug.trim()}`);
 }
 
@@ -91,8 +91,7 @@ export async function updateSeason(
         .eq('slug', currentSlug);
     if (error) return { ok: false, error: error.message };
 
-    revalidatePath('/archive');
-    revalidatePath(`/archive/seasons/${currentSlug}`);
+    revalidateArchive();
     redirect(`/archive/seasons/${currentSlug}`);
 }
 

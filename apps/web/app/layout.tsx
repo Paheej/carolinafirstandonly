@@ -3,8 +3,7 @@ import type { Metadata } from 'next';
 import { Archivo, Source_Serif_4 } from 'next/font/google';
 import { NavBar, Footer } from '@cfo/ui';
 import { SITE_NAME, SITE_TAGLINE } from '@cfo/shared';
-import { getCurrentUser } from '@/lib/auth';
-import { getUnreadCount } from '@/lib/groups';
+import { SessionProvider } from './_components/SessionProvider';
 import { UserMenu } from './_components/UserMenu';
 import { MobileNav } from './_components/MobileNav';
 
@@ -39,9 +38,9 @@ export const metadata: Metadata = {
     twitter: { card: 'summary_large_image' },
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-    const user = await getCurrentUser();
-    const unread = user ? await getUnreadCount(user.id) : 0;
+// Never read cookies() or the session here: it would make every page dynamic.
+// The header learns who's signed in from SessionProvider, in the browser.
+export default function RootLayout({ children }: { children: React.ReactNode }) {
     const links = [
         { href: '/archive', label: 'Archive' },
         { href: '/events', label: 'Game days' },
@@ -53,16 +52,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return (
         <html lang="en" className={`${archivo.variable} ${sourceSerif.variable}`}>
             <body>
-                <NavBar
-                    siteName={SITE_NAME}
-                    links={links}
-                    rightSlot={<UserMenu user={user} unread={unread} />}
-                    mobileMenu={<MobileNav links={links} user={user} unread={unread} />}
-                />
-                <main className="cfo-main mx-auto max-w-6xl px-4 py-8 md:px-6 min-h-[calc(100dvh-12rem)]">
-                    {children}
-                </main>
-                <Footer siteName={SITE_NAME} />
+                <SessionProvider>
+                    <NavBar
+                        siteName={SITE_NAME}
+                        links={links}
+                        rightSlot={<UserMenu />}
+                        mobileMenu={<MobileNav links={links} />}
+                    />
+                    <main className="cfo-main mx-auto max-w-6xl px-4 py-8 md:px-6 min-h-[calc(100dvh-12rem)]">
+                        {children}
+                    </main>
+                    <Footer siteName={SITE_NAME} />
+                </SessionProvider>
             </body>
         </html>
     );

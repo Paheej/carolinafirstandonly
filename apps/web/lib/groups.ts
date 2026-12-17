@@ -186,16 +186,6 @@ export async function getGroupAdminQueue(groupId: string) {
 
 // ---- Notifications ---------------------------------------------------------
 
-export async function getUnreadCount(userId: string): Promise<number> {
-    const supabase = await db();
-    const { count } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .is('read_at', null);
-    return count ?? 0;
-}
-
 export async function getNotifications(userId: string, limit = 50): Promise<Notification[]> {
     const supabase = await db();
     const { data } = await supabase

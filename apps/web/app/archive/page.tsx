@@ -6,8 +6,11 @@ import { PenSquare, Plus, ShieldCheck } from 'lucide-react';
 import type { ArchiveEvent, GameRef, Season } from '@cfo/database/types';
 import { SystemPills } from '@/app/_components/SystemPills';
 import { gamesOf, getSeasons, getArchiveEvents, getSystemIconMap } from '@/lib/archive';
-import { getCurrentUser } from '@/lib/auth';
+import { AdminOnly, SignedIn } from '@/app/_components/SessionProvider';
 import { excerpt } from '@/lib/markdown';
+
+// Cached for everyone: read nothing about the visitor here.
+export const revalidate = 3600;
 
 export const metadata: Metadata = shareMeta({
     title: 'Archive',
@@ -20,8 +23,7 @@ function fmtDate(d: string | null, opts: Intl.DateTimeFormatOptions) {
 }
 
 export default async function ArchiveIndexPage() {
-    const [seasons, events, iconMap, user] = await Promise.all([getSeasons(), getArchiveEvents(), getSystemIconMap(), getCurrentUser()]);
-    const isAdmin = user?.profile?.is_admin ?? false;
+    const [seasons, events, iconMap] = await Promise.all([getSeasons(), getArchiveEvents(), getSystemIconMap()]);
 
     // Running campaigns first, then finished ones newest first.
     const running = seasons.filter((s) => s.status === 'active');
@@ -55,17 +57,22 @@ export default async function ArchiveIndexPage() {
                 lede="Every season and special event we've run since 2021, with the rules, results, write-ups and photos that came out of it."
                 actions={
                     <>
-                        {isAdmin ? (
+                        <AdminOnly>
                             <Link href="/archive/pending" className={buttonClasses('outline')}>
                                 <ShieldCheck size={16} /> Review submissions
                             </Link>
-                        ) : null}
-                        <Link
-                            href={user ? '/archive/submit' : '/auth/login?next=/archive/submit'}
-                            className={buttonClasses('primary')}
+                        </AdminOnly>
+                        <SignedIn
+                            fallback={
+                                <Link href="/auth/login?next=/archive/submit" className={buttonClasses('primary')}>
+                                    <PenSquare size={16} /> Sign in to submit
+                                </Link>
+                            }
                         >
-                            <PenSquare size={16} /> {user ? 'Submit a recap' : 'Sign in to submit'}
-                        </Link>
+                            <Link href="/archive/submit" className={buttonClasses('primary')}>
+                                <PenSquare size={16} /> Submit a recap
+                            </Link>
+                        </SignedIn>
                     </>
                 }
             />
@@ -74,11 +81,11 @@ export default async function ArchiveIndexPage() {
                 <section className="grid min-w-0 content-start gap-10" aria-labelledby="campaigns-h">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 id="campaigns-h" className="text-[2rem] font-extrabold">Campaigns</h2>
-                        {isAdmin ? (
+                        <AdminOnly>
                             <Link href="/archive/seasons/new" className={buttonClasses('outline', 'sm')}>
                                 <Plus size={14} /> New
                             </Link>
-                        ) : null}
+                        </AdminOnly>
                     </div>
                     {seasons.length === 0 ? (
                         <EmptyState title="No campaigns yet" body="Seasons of campaign play will be listed here." />
@@ -92,11 +99,11 @@ export default async function ArchiveIndexPage() {
                 <section className="grid min-w-0 content-start gap-10" aria-labelledby="events-h">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 id="events-h" className="text-[2rem] font-extrabold">Special events</h2>
-                        {isAdmin ? (
+                        <AdminOnly>
                             <Link href="/archive/events/new" className={buttonClasses('outline', 'sm')}>
                                 <Plus size={14} /> New
                             </Link>
-                        ) : null}
+                        </AdminOnly>
                     </div>
                     {events.length === 0 ? (
                         <EmptyState title="No special events yet" body="Tournament days and one-off narrative events will be listed here." />

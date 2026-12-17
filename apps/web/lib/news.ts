@@ -1,5 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { must } from '@cfo/database/must';
+import { createPublicSupabase } from '@cfo/database/public';
 import { createServerSupabase, createServiceSupabase } from '@cfo/database/server';
 import type { NewsCategory, NewsPost } from '@cfo/database/types';
 
@@ -12,9 +14,7 @@ export function parseSort(v: string | undefined): NewsSort {
 }
 
 export async function getNewsCategories(): Promise<NewsCategory[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase.from('news_categories').select('*').order('display_order');
-    return data ?? [];
+    return must(await createPublicSupabase().from('news_categories').select('*').order('display_order')) ?? [];
 }
 
 // Cursor = the last row's sort value and id, so pages don't shift as votes come in.
@@ -42,7 +42,7 @@ export async function listNews(opts: {
     cursor?: string;
     limit?: number;
 }): Promise<{ posts: NewsPost[]; nextCursor: string | null }> {
-    const supabase = createServerSupabase(await cookies());
+    const supabase = createPublicSupabase();
     const col = SORT_COLUMN[opts.sort];
     const size = Math.min(opts.limit ?? NEWS_PAGE_SIZE, NEWS_PAGE_SIZE);
     let query = supabase
@@ -68,8 +68,9 @@ export async function listNews(opts: {
             query = query.or(`${col}.lt.${v},and(${col}.eq.${v},id.lt.${id})`);
         }
     }
-    const { data } = await query;
-    const rows = data ?? [];
+    const result = await query;
+    // A made-up cursor can make the query fail: that's an empty page, not an error.
+    const rows = (cursor ? result.data : must(result)) ?? [];
     const posts = rows.slice(0, size);
     const last = posts[posts.length - 1];
     const nextCursor =
@@ -77,11 +78,11 @@ export async function listNews(opts: {
     return { posts, nextCursor };
 }
 
-/** Published posts for everyone; admins also get drafts (RLS decides). */
+/** Published posts only: the page is cached, so it reads as a signed-out visitor. */
 export async function getNewsPostBySlug(slug: string): Promise<NewsPost | null> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase.from('news_posts').select('*').eq('slug', slug).maybeSingle();
-    return data ?? null;
+    return must(
+        await createPublicSupabase().from('news_posts').select('*').eq('slug', slug).eq('status', 'published').maybeSingle(),
+    );
 }
 
 export async function getNewsPostById(id: string): Promise<NewsPost | null> {
@@ -104,8 +105,9 @@ export async function listNewsForAdmin(): Promise<NewsPost[]> {
 
 export async function getAuthorName(authorId: string | null): Promise<string | null> {
     if (!authorId) return null;
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase.from('profiles').select('username, display_name').eq('id', authorId).maybeSingle();
+    const data = must(
+        await createPublicSupabase().from('profiles').select('username, display_name').eq('id', authorId).maybeSingle(),
+    );
     return data ? data.display_name ?? data.username : null;
 }
 
@@ -124,9 +126,8 @@ export function hmac(kind: 'visitor' | 'ip', value: string): string {
     return createHmac('sha256', secret).update(`${kind}:${value}`).digest('hex');
 }
 
-/** This visitor's votes on the given posts, from their cookie. Empty if none. */
-export async function getMyVotes(postIds: string[]): Promise<Record<string, number>> {
-    const vid = (await cookies()).get(VISITOR_COOKIE)?.value;
+/** A visitor's votes on the given posts. Empty if their ID isn't valid. */
+export async function getVotes(vid: string | undefined, postIds: string[]): Promise<Record<string, number>> {
     if (!postIds.length || !isVisitorId(vid) || !process.env.FINGERPRINT_HMAC_SECRET) return {};
     const { data } = await createServiceSupabase().rpc('my_news_votes', {
         p_fingerprint: hmac('visitor', vid),

@@ -95,6 +95,7 @@ export async function updateGroup(fd: FormData) {
     const { error } = await supabase.from('groups').update(values).eq('id', id);
     if (error) back(`/groups/${slug}/manage`, 'error', error.message);
     refresh(slug);
+    revalidatePath('/'); // the home hero's board follows the group's first system
     back(`/groups/${slug}/manage`, 'notice', 'Settings saved.');
 }
 
@@ -108,6 +109,7 @@ export async function deleteGroup(fd: FormData) {
     const { error, count } = await supabase.from('groups').delete({ count: 'exact' }).eq('id', id);
     if (error || !count) back(`/groups/${slug}/manage`, 'error', msg(error, 'Only the owner can delete the group.'));
     revalidatePath('/groups');
+    revalidatePath('/');
     back('/groups', 'notice', 'Group deleted.');
 }
 
@@ -258,7 +260,8 @@ export async function openNotification(fd: FormData) {
     const id = field(fd, 'id');
     const link = field(fd, 'link');
     await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id);
-    revalidatePath('/', 'layout');
+    // Not ('/', 'layout'): that would drop every cached page on the site.
+    revalidatePath('/profile/notifications');
     redirect(/^\/(?![/\\])/.test(link) ? link : '/profile/notifications');
 }
 
@@ -273,7 +276,8 @@ export async function markAllRead() {
         .update({ read_at: new Date().toISOString() })
         .eq('user_id', user.id)
         .is('read_at', null);
-    revalidatePath('/', 'layout');
+    // Not ('/', 'layout'): that would drop every cached page on the site.
+    revalidatePath('/profile/notifications');
     redirect('/profile/notifications');
 }
 

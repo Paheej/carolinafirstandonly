@@ -2,11 +2,17 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { shareMeta } from '@/lib/seo';
-import { cookies } from 'next/headers';
 import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/markdown';
 import { MarkdownRender, PageHead } from '@cfo/ui';
-import { createServerSupabase } from '@cfo/database/server';
+import { must } from '@cfo/database/must';
+import { createPublicSupabase } from '@cfo/database/public';
 import { getRecapBySlug } from '@/lib/archive';
+import { getAuthorName } from '@/lib/news';
+
+// Cached for everyone: read nothing about the visitor here.
+export const revalidate = 3600;
+// No pages at build: each one is rendered on its first visit, then cached.
+export const generateStaticParams = () => [];
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -26,47 +32,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     });
 }
 
-async function getAuthorUsername(authorId: string | null): Promise<string | null> {
-    if (!authorId) return null;
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
-        .from('profiles')
-        .select('username, display_name')
-        .eq('id', authorId)
-        .maybeSingle();
-    if (!data) return null;
-    return data.display_name ?? data.username;
-}
-
 export default async function RecapPage({ params }: PageProps) {
     const { slug } = await params;
     const recap = await getRecapBySlug(slug);
     if (!recap || !recap.published_at) notFound();
 
+    const db = createPublicSupabase();
     const [author, season, event] = await Promise.all([
-        getAuthorUsername(recap.author_id),
+        getAuthorName(recap.author_id),
         recap.season_id
-            ? (async () => {
-                  const supabase = createServerSupabase(await cookies());
-                  const { data } = await supabase
-                      .from('seasons')
-                      .select('slug, name')
-                      .eq('id', recap.season_id!)
-                      .maybeSingle();
-                  return data;
-              })()
-            : Promise.resolve(null),
+            ? db.from('seasons').select('slug, name').eq('id', recap.season_id).maybeSingle().then(must)
+            : null,
         recap.archive_event_id
-            ? (async () => {
-                  const supabase = createServerSupabase(await cookies());
-                  const { data } = await supabase
-                      .from('archive_events')
-                      .select('slug, name')
-                      .eq('id', recap.archive_event_id!)
-                      .maybeSingle();
-                  return data;
-              })()
-            : Promise.resolve(null),
+            ? db.from('archive_events').select('slug, name').eq('id', recap.archive_event_id).maybeSingle().then(must)
+            : null,
     ]);
 
     const parent = season

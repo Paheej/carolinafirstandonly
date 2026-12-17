@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidateNews } from '@/lib/revalidate';
 import { createServerSupabase } from '@cfo/database/server';
 import type { PostFormValues } from './_components/PostForm';
 
@@ -58,7 +58,7 @@ export async function createPost(values: PostFormValues): Promise<PostActionResu
     const { error } = await supabase.from('news_posts').insert({ ...rowFrom(values), slug, author_id: uid });
     if (error) return { ok: false, error: friendly(error.message) };
 
-    revalidatePath('/news');
+    revalidateNews(slug);
     redirect(values.status === 'published' ? `/news/${slug}` : '/news/admin?notice=Draft+saved.');
 }
 
@@ -73,8 +73,7 @@ export async function updatePost(id: string, values: PostFormValues): Promise<Po
     if (error) return { ok: false, error: friendly(error.message) };
     if (!data) return { ok: false, error: 'That post no longer exists.' };
 
-    revalidatePath('/news');
-    revalidatePath(`/news/${data.slug}`);
+    revalidateNews(data.slug);
     redirect(
         values.status === 'published'
             ? `/news/${data.slug}`

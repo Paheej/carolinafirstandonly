@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { revalidateArchive } from '@/lib/revalidate';
 import { createServerSupabase } from '@cfo/database/server';
 import type { RecapPhoto } from '@cfo/database/types';
 
@@ -44,8 +45,7 @@ export async function approveSubmission(
         .eq('id', ctx.submissionId);
     if (updateError) return { ok: false, error: updateError.message };
 
-    revalidatePath('/archive/pending');
-    revalidatePath('/archive');
+    revalidateArchive(); // covers /archive/pending too
     return { ok: true };
 }
 

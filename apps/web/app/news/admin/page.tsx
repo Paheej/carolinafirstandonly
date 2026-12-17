@@ -73,7 +73,9 @@ export default async function NewsAdminPage({ searchParams }: { searchParams: Pr
                                                 </div>
                                             </div>
                                             <div className="flex gap-2">
-                                                <Link href={`/news/${p.slug}`} className={buttonClasses('ghost', 'sm')}>View</Link>
+                                                {p.status === 'published' ? (
+                                                    <Link href={`/news/${p.slug}`} className={buttonClasses('ghost', 'sm')}>View</Link>
+                                                ) : null}
                                                 <Link href={`/news/admin/${p.id}/edit`} className={buttonClasses('outline', 'sm')}>Edit</Link>
                                             </div>
                                         </li>

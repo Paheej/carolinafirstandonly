@@ -7,7 +7,12 @@ import { MarkdownRender, PageHead, buttonClasses } from '@cfo/ui';
 import { SystemPills } from '@/app/_components/SystemPills';
 import { Pencil } from 'lucide-react';
 import { getArchiveEventBySlug, gamesOf, getSystemIconMap } from '@/lib/archive';
-import { getCurrentUser } from '@/lib/auth';
+import { AdminOnly } from '@/app/_components/SessionProvider';
+
+// Cached for everyone: read nothing about the visitor here.
+export const revalidate = 3600;
+// No pages at build: each one is rendered on its first visit, then cached.
+export const generateStaticParams = () => [];
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -30,11 +35,7 @@ export default async function ArchiveEventPage({ params }: PageProps) {
     const event = await getArchiveEventBySlug(slug);
     if (!event) notFound();
 
-    const [iconMap, user] = await Promise.all([
-        getSystemIconMap(),
-        getCurrentUser(),
-    ]);
-    const isAdmin = user?.profile?.is_admin ?? false;
+    const iconMap = await getSystemIconMap();
 
     const when = event.event_date
         ? new Date(event.event_date).toLocaleDateString('en-US', {
@@ -57,11 +58,11 @@ export default async function ArchiveEventPage({ params }: PageProps) {
                 }
                 title={event.name}
                 actions={
-                    isAdmin ? (
+                    <AdminOnly>
                         <Link href={`/archive/events/${event.slug}/edit`} className={buttonClasses('outline', 'sm')}>
                             <Pencil size={14} /> Edit event
                         </Link>
-                    ) : null
+                    </AdminOnly>
                 }
             >
                 <div className="cfo-ui cfo-num mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-on-mat-soft">

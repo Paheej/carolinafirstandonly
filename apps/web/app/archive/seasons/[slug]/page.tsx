@@ -13,8 +13,13 @@ import {
     gamesOf,
     getSystemIconMap,
 } from '@/lib/archive';
-import { getCurrentUser } from '@/lib/auth';
+import { AdminOnly, SignedIn } from '@/app/_components/SessionProvider';
 import { externalLabel } from '@/lib/markdown';
+
+// Cached for everyone: read nothing about the visitor here.
+export const revalidate = 3600;
+// No pages at build: each one is rendered on its first visit, then cached.
+export const generateStaticParams = () => [];
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -44,14 +49,11 @@ export default async function SeasonPage({ params }: PageProps) {
     const season = await getSeasonBySlug(slug);
     if (!season) notFound();
 
-    const [recaps, pages, iconMap, user] = await Promise.all([
+    const [recaps, pages, iconMap] = await Promise.all([
         getPublishedRecapsForSeason(season.id),
         getArchivePagesForSeason(season.id),
         getSystemIconMap(),
-        getCurrentUser(),
     ]);
-
-    const isAdmin = user?.profile?.is_admin ?? false;
 
     const range = formatRange(season.starts_on, season.ends_on);
 
@@ -67,20 +69,18 @@ export default async function SeasonPage({ params }: PageProps) {
                 }
                 title={season.name}
                 actions={
-                    season.external_url || isAdmin ? (
-                        <>
-                            {season.external_url ? (
-                                <a href={season.external_url} className={buttonClasses('primary', 'sm')}>
-                                    <ExternalLink size={14} /> {externalLabel(season.external_url)}
-                                </a>
-                            ) : null}
-                            {isAdmin ? (
-                                <Link href={`/archive/seasons/${season.slug}/edit`} className={buttonClasses('outline', 'sm')}>
-                                    <Pencil size={14} /> Edit campaign
-                                </Link>
-                            ) : null}
-                        </>
-                    ) : null
+                    <>
+                        {season.external_url ? (
+                            <a href={season.external_url} className={buttonClasses('primary', 'sm')}>
+                                <ExternalLink size={14} /> {externalLabel(season.external_url)}
+                            </a>
+                        ) : null}
+                        <AdminOnly>
+                            <Link href={`/archive/seasons/${season.slug}/edit`} className={buttonClasses('outline', 'sm')}>
+                                <Pencil size={14} /> Edit campaign
+                            </Link>
+                        </AdminOnly>
+                    </>
                 }
             >
                 <div className="cfo-ui cfo-num mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-on-mat-soft">
@@ -124,11 +124,11 @@ export default async function SeasonPage({ params }: PageProps) {
                                 ))}
                             </ul>
                         )}
-                        {user ? (
+                        <SignedIn>
                             <Link href="/archive/submit" className={buttonClasses('secondary', 'sm', 'mt-4')}>
                                 <PenSquare size={14} /> Submit a recap
                             </Link>
-                        ) : null}
+                        </SignedIn>
                     </section>
 
                     {pages.length > 0 ? (

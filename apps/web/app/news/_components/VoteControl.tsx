@@ -17,12 +17,41 @@ function visitorId(): Promise<string | null> {
     return visitorPromise;
 }
 
+interface VoteState {
+    up: number;
+    down: number;
+    mine: number;
+}
+
+// Votes cast since the page was opened, so going back to a post (which the
+// router serves from its own cache) shows them.
+const castVotes = new Map<string, VoteState>();
+
+// Pages are cached, so the visitor's own votes are fetched here. Every control
+// on the page asks in the same tick, and they share one request.
+let pending: { ids: string[]; votes: Promise<Record<string, number>> } | null = null;
+function myVote(postId: string): Promise<number> {
+    if (!pending) {
+        const batch: { ids: string[]; votes: Promise<Record<string, number>> } = { ids: [], votes: Promise.resolve({}) };
+        batch.votes = Promise.resolve()
+            .then(() => {
+                pending = null;
+                return fetch(`/api/votes?posts=${batch.ids.join(',')}`);
+            })
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((b: { votes?: Record<string, number> }) => b.votes ?? {})
+            .catch(() => ({}));
+        pending = batch;
+    }
+    pending.ids.push(postId);
+    return pending.votes.then((v) => v[postId] ?? 0);
+}
+
 export interface VoteControlProps {
     postId: string;
     title: string;
     upvotes: number;
     downvotes: number;
-    myVote: number;
     layout?: 'column' | 'row';
 }
 
@@ -30,15 +59,29 @@ export interface VoteControlProps {
  * Up, score, down. The score sits in a gold objective-marker ring; your
  * vote fills the arrow (gold up, red down). Clicking your vote again clears it.
  */
-export function VoteControl({ postId, title, upvotes, downvotes, myVote, layout = 'column' }: VoteControlProps) {
-    const [state, setState] = React.useState({ up: upvotes, down: downvotes, mine: myVote });
+export function VoteControl({ postId, title, upvotes, downvotes, layout = 'column' }: VoteControlProps) {
+    const [state, setState] = React.useState<VoteState>(() => castVotes.get(postId) ?? { up: upvotes, down: downvotes, mine: 0 });
+    const touched = React.useRef(false);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
     const warm = () => void visitorId();
 
+    React.useEffect(() => {
+        if (castVotes.has(postId)) return;
+        let live = true;
+        void myVote(postId).then((mine) => {
+            // A click that beat this answer wins.
+            if (live && mine && !touched.current) setState((s) => ({ ...s, mine }));
+        });
+        return () => {
+            live = false;
+        };
+    }, [postId]);
+
     async function cast(dir: 1 | -1) {
         if (busy) return;
+        touched.current = true;
         const prev = state;
         const next = prev.mine === dir ? 0 : dir;
         // Optimistic: move this visitor's vote, then settle on the server's counts.
@@ -57,7 +100,9 @@ export function VoteControl({ postId, title, upvotes, downvotes, myVote, layout 
             });
             const body = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(body.error ?? 'Your vote wasn’t saved. Try again.');
-            setState({ up: body.upvotes, down: body.downvotes, mine: body.my_vote });
+            const saved = { up: body.upvotes, down: body.downvotes, mine: body.my_vote };
+            castVotes.set(postId, saved);
+            setState(saved);
         } catch (e) {
             setState(prev);
             setError(e instanceof Error ? e.message : 'Your vote wasn’t saved. Try again.');

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import type { Season } from '@cfo/database/types';
 import { Badge, MatBand, WarTable, buttonClasses } from '@cfo/ui';
-import { CampaignHero, type HeroSlide } from './_components/CampaignHero';
-import { getCurrentUser } from '@/lib/auth';
+import { createPublicSupabase } from '@cfo/database/public';
+import type { HeroSlide } from './_components/CampaignHero';
+import { HomeHero } from './_components/HomeHero';
+import { SignedIn } from './_components/SessionProvider';
 import {
     getActiveCampaigns,
     getCampaignTimeline,
@@ -15,9 +17,11 @@ import {
 } from '@/lib/archive';
 import { SystemPills } from './_components/SystemPills';
 import { excerpt, externalLabel, sizedImage } from '@/lib/markdown';
-import { getNextGameDay } from '@/lib/events';
+import { queryNextGameDay } from '@/lib/event-list';
 import { fmtNewsDate, getNewsCategories, listNews } from '@/lib/news';
-import { fmtDay, fmtTimeRange } from '@/lib/time';
+
+// Cached for everyone: read nothing about the visitor here (see HomeHero).
+export const revalidate = 3600;
 
 function timelineDate(date: string | null, year: number | null) {
     if (date) {
@@ -31,9 +35,8 @@ function systemLabel(c: Season) {
 }
 
 export default async function HomePage() {
-    const user = await getCurrentUser();
     const [next, active, campaigns, events, recaps, iconMap, news, newsCategories] = await Promise.all([
-        getNextGameDay(user?.id ?? null),
+        queryNextGameDay(createPublicSupabase(), null),
         getActiveCampaigns(),
         getCampaignTimeline(),
         getEventTimeline(),
@@ -46,47 +49,52 @@ export default async function HomePage() {
 
     const joinOrPlan = (
         <div className="border-t border-mat-line pt-5">
-            {user ? (
+            <SignedIn
+                fallback={
+                    <Link href="/auth/signup" className={buttonClasses('outline')}>
+                        Join the club
+                    </Link>
+                }
+            >
                 <Link href="/events/new" className={buttonClasses('outline')}>
                     Plan a game day
                 </Link>
-            ) : (
-                <Link href="/auth/signup" className={buttonClasses('outline')}>
-                    Join the club
-                </Link>
-            )}
+            </SignedIn>
         </div>
     );
 
     // The next game day (if any) and each running campaign take turns on the
     // table, each with its own board: dungeon map for D&D, war table otherwise.
-    const slides: HeroSlide[] = [
-        ...(next
-            ? [{ id: `event-${next.id}`, tab: 'Next game day', gameSystem: next.group?.systems?.[0] ?? null, content: <NextGameDay next={next} /> }]
-            : []),
-        ...active.map((c) => ({ id: c.id, tab: c.name, gameSystem: c.game_system, content: <CampaignSlide c={c} /> })),
-    ];
+    const campaignSlides: HeroSlide[] = active.map((c) => ({
+        id: c.id,
+        tab: c.name,
+        gameSystem: c.game_system,
+        content: <CampaignSlide c={c} />,
+    }));
 
     return (
         <>
             {/* ---- The table ------------------------------------------------ */}
             <MatBand aria-labelledby="table-h" innerClassName="grid items-center gap-10 py-10 md:grid-cols-[5fr_7fr] md:py-14">
-                {slides.length > 0 ? (
-                    <CampaignHero slides={slides} footer={joinOrPlan} />
-                ) : (
-                    <>
-                        <div className="grid min-w-0 gap-6">
-                            <h1 id="table-h" className="cfo-kicker">Carolina First and Only</h1>
-                            <p className="max-w-[46ch] text-on-mat-soft">
-                                Tabletop games in Clemmons and Winston-Salem: 40K campaigns, D&D, and the odd tournament day.
-                            </p>
-                            {joinOrPlan}
-                        </div>
-                        <div className="min-w-0">
-                            <WarTable />
-                        </div>
-                    </>
-                )}
+                <HomeHero
+                    publicNext={next}
+                    campaigns={campaignSlides}
+                    footer={joinOrPlan}
+                    empty={
+                        <>
+                            <div className="grid min-w-0 gap-6">
+                                <h1 id="table-h" className="cfo-kicker">Carolina First and Only</h1>
+                                <p className="max-w-[46ch] text-on-mat-soft">
+                                    Tabletop games in Clemmons and Winston-Salem: 40K campaigns, D&D, and the odd tournament day.
+                                </p>
+                                {joinOrPlan}
+                            </div>
+                            <div className="min-w-0">
+                                <WarTable />
+                            </div>
+                        </>
+                    }
+                />
             </MatBand>
 
             {/* ---- News + recaps + campaigns ------------------------------- */}
@@ -206,40 +214,6 @@ function CampaignSlide({ c }: { c: Season }) {
                 </Link>
             </div>
         </>
-    );
-}
-
-function NextGameDay({ next }: { next: NonNullable<Awaited<ReturnType<typeof getNextGameDay>>> }) {
-    return (
-        <div className="grid gap-3">
-            <h2 className="text-[clamp(2.25rem,5vw,3.5rem)] font-[850] leading-[0.95] text-on-mat">{next.title}</h2>
-            <dl className="cfo-num grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
-                <dt className="cfo-ui text-on-mat-soft">When</dt>
-                <dd>
-                    {fmtDay(next.starts_at)}, {fmtTimeRange(next.starts_at, next.ends_at)}
-                </dd>
-                {next.location ? (
-                    <>
-                        <dt className="cfo-ui text-on-mat-soft">Where</dt>
-                        <dd>{next.location}</dd>
-                    </>
-                ) : null}
-                <dt className="cfo-ui text-on-mat-soft">Going</dt>
-                <dd>
-                    {next.going}
-                    {next.capacity ? ` of ${next.capacity}` : ''}
-                    {next.my_status === 'yes' ? ', including you' : ''}
-                </dd>
-            </dl>
-            <div className="flex flex-wrap gap-3 pt-1">
-                <Link href={`/events/${next.slug}`} className={buttonClasses('primary', 'lg')}>
-                    {next.my_status ? 'See who’s coming' : 'RSVP'}
-                </Link>
-                <Link href="/events" className={buttonClasses('outline', 'lg')}>
-                    All game days
-                </Link>
-            </div>
-        </div>
     );
 }
 

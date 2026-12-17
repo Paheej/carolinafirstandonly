@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { shareMeta } from '@/lib/seo';
 import { Badge, EmptyState, PageHead, buttonClasses } from '@cfo/ui';
 import { ExternalLink, PenSquare, X } from 'lucide-react';
-import { getCurrentUser } from '@/lib/auth';
+import { AdminOnly } from '@/app/_components/SessionProvider';
 import { excerpt } from '@/lib/markdown';
-import { fmtNewsDate, getMyVotes, getNewsCategories, listNews, parseSort, sourceHost, type NewsSort } from '@/lib/news';
+import { fmtNewsDate, getNewsCategories, listNews, parseSort, sourceHost, type NewsSort } from '@/lib/news';
 import { first } from '@/app/groups/_components/Notice';
 import { VoteControl } from './_components/VoteControl';
 
@@ -26,14 +26,12 @@ export default async function NewsPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [sp, user, categories] = await Promise.all([searchParams, getCurrentUser(), getNewsCategories()]);
+    const [sp, categories] = await Promise.all([searchParams, getNewsCategories()]);
     const sort = parseSort(first(sp.sort));
     const category = categories.find((c) => c.slug === first(sp.category)) ?? null;
     const tag = first(sp.tag)?.trim().toLowerCase() || null;
     const { posts, nextCursor } = await listNews({ sort, categoryId: category?.id, tag, cursor: first(sp.cursor) });
-    const myVotes = await getMyVotes(posts.map((p) => p.id));
     const catById = new Map(categories.map((c) => [c.id, c]));
-    const isAdmin = user?.profile?.is_admin ?? false;
 
     const href = (o: { sort?: NewsSort; category?: string | null; tag?: string | null; cursor?: string | null }) => {
         const q = new URLSearchParams();
@@ -61,16 +59,14 @@ export default async function NewsPage({
                 title="From the hobby"
                 lede="Releases, rules, tactics and painting news picked for the club. Vote on what's worth reading. You don't need an account."
                 actions={
-                    isAdmin ? (
-                        <>
-                            <Link href="/news/admin" className={buttonClasses('outline')}>
-                                All posts
-                            </Link>
-                            <Link href="/news/admin/new" className={buttonClasses('primary')}>
-                                <PenSquare size={16} /> Write a post
-                            </Link>
-                        </>
-                    ) : null
+                    <AdminOnly>
+                        <Link href="/news/admin" className={buttonClasses('outline')}>
+                            All posts
+                        </Link>
+                        <Link href="/news/admin/new" className={buttonClasses('primary')}>
+                            <PenSquare size={16} /> Write a post
+                        </Link>
+                    </AdminOnly>
                 }
             />
 
@@ -111,9 +107,11 @@ export default async function NewsPage({
                         action={
                             category || tag ? (
                                 <Link href="/news" className={buttonClasses('outline')}>See everything</Link>
-                            ) : isAdmin ? (
-                                <Link href="/news/admin/new" className={buttonClasses('primary')}>Write the first post</Link>
-                            ) : null
+                            ) : (
+                                <AdminOnly>
+                                    <Link href="/news/admin/new" className={buttonClasses('primary')}>Write the first post</Link>
+                                </AdminOnly>
+                            )
                         }
                     />
                 ) : (
@@ -124,7 +122,7 @@ export default async function NewsPage({
                             const blurb = p.excerpt || excerpt(p.body_md, 220);
                             return (
                                 <li key={p.id} className="flex gap-4 border-b border-graphite/15 py-5 sm:gap-6">
-                                    <VoteControl postId={p.id} title={p.title} upvotes={p.upvotes} downvotes={p.downvotes} myVote={myVotes[p.id] ?? 0} />
+                                    <VoteControl postId={p.id} title={p.title} upvotes={p.upvotes} downvotes={p.downvotes} />
                                     <article className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                             {cat ? (

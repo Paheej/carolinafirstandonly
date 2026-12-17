@@ -49,7 +49,7 @@ export function PageHead({ kicker, title, lede, actions, children, image, tone =
                     </h1>
                     {lede ? <p className={`max-w-2xl ${light ? 'text-graphite-soft' : 'text-on-mat-soft'}`}>{lede}</p> : null}
                 </div>
-                {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+                {actions ? <div className="flex shrink-0 flex-wrap gap-2 empty:hidden">{actions}</div> : null}
             </div>
             {children}
         </>

@@ -10,6 +10,8 @@
     "./types": "./src/types.ts",
     "./server": "./src/server.ts",
     "./browser": "./src/browser.ts",
+    "./public": "./src/public.ts",
+    "./must": "./src/must.ts",
     "./middleware": "./src/middleware.ts"
   },
   "scripts": {

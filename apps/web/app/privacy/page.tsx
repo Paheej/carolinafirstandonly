@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { shareMeta } from '@/lib/seo';
 import { PageHead } from '@cfo/ui';
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = shareMeta({
     title: 'Privacy policy',
     description: 'What Carolina First and Only collects, why, who it is shared with, and how to delete it.',

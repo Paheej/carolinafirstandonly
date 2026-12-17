@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import { Button } from '@cfo/ui';
-import type { CurrentUser } from '@/lib/auth';
+import { useSessionUser } from './SessionProvider';
 
 interface MobileNavLink {
     href: string;
@@ -12,11 +12,10 @@ interface MobileNavLink {
 
 interface MobileNavProps {
     links: MobileNavLink[];
-    user: CurrentUser | null;
-    unread?: number;
 }
 
-export function MobileNav({ links, user, unread = 0 }: MobileNavProps) {
+export function MobileNav({ links }: MobileNavProps) {
+    const { user, unread } = useSessionUser();
     const [open, setOpen] = useState(false);
 
     useEffect(() => {

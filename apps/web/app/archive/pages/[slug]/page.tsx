@@ -6,6 +6,11 @@ import { excerpt, firstImageUrl, sizedImage, stripLeadingTitle } from '@/lib/mar
 import { MarkdownRender, PageHead } from '@cfo/ui';
 import { getArchivePageBySlug } from '@/lib/archive';
 
+// Cached for everyone: read nothing about the visitor here.
+export const revalidate = 3600;
+// No pages at build: each one is rendered on its first visit, then cached.
+export const generateStaticParams = () => [];
+
 interface PageProps {
     params: Promise<{ slug: string }>;
 }

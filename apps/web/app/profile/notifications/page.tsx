@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Button, EmptyState, PageHead } from '@cfo/ui';
 import { getCurrentUser } from '@/lib/auth';
 import { getNotifications } from '@/lib/groups';
+import { RefreshSession } from '@/app/_components/SessionProvider';
 import { markAllRead, openNotification } from '@/app/groups/actions';
 
 export const metadata: Metadata = { title: 'Notifications' };
@@ -19,6 +20,7 @@ export default async function NotificationsPage() {
 
     return (
         <>
+            <RefreshSession when={unread} />
             <PageHead
                 kicker="Profile"
                 title="Notifications"

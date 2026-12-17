@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { revalidateNews } from '@/lib/revalidate';
 import { createServerSupabase } from '@cfo/database/server';
 
 async function requireAdmin() {
@@ -76,8 +77,7 @@ export async function publishDraft(id: string, v: DraftFormValues): Promise<{ ok
         p_tags: tagsOf(v.tags),
     });
     if (error) return { ok: false, error: error.message };
-    revalidatePath('/news');
-    revalidatePath('/');
+    revalidateNews(slug);
     revalidatePath('/news/admin/drafts');
     redirect(`/news/${slug}`);
 }

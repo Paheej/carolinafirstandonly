@@ -5,6 +5,7 @@ import { Button, Input, Label, PageHead, Textarea, buttonClasses } from '@cfo/ui
 import { getCurrentUser } from '@/lib/auth';
 import { getGameSystems } from '@/lib/archive';
 import { Notice, first } from '@/app/groups/_components/Notice';
+import { RefreshSession } from '@/app/_components/SessionProvider';
 import { updateProfile } from '../actions';
 import { deleteFeed, rotateFeed } from '@/app/events/actions';
 import { getMyFeedToken } from '@/lib/events';
@@ -36,6 +37,7 @@ export default async function ProfileSettingsPage({
 
     return (
         <>
+            <RefreshSession when={`${p?.display_name}|${p?.username}`} />
             <PageHead
                 kicker="Profile"
                 title="Settings"

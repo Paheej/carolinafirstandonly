@@ -8,6 +8,26 @@ spec) before starting a new phase.
 
 ---
 
+## Active CPU: cached public pages (2026-12-16)
+
+Vercel Hobby allows 4 CPU-hours per 30 days, and going over pauses the whole team. Every request used to render on the server because the root layout read `cookies()`.
+
+- **Cached for an hour (ISR):** `/`, `/archive`, recaps, seasons, special events, reference pages, news articles, `/guide` and `/privacy`. `[slug]` pages render on their first visit. `/news`, `/events`, `/groups` and everything signed-in stay dynamic.
+- **Reads:** `createPublicSupabase()` (anon key, no cookies), so RLS gives a cached page only what a signed-out visitor sees. `must()` throws on a failed read, so Next keeps the last good page instead of caching an empty one. CI has no database and sets `ALLOW_EMPTY_BUILD=1`; never set that on Vercel.
+- **Who's signed in** comes from `SessionProvider` in the browser: `useSessionUser()`, `<AdminOnly>`, `<SignedIn>`. Signed-out visitors never download the Supabase client. Members' own next game day is swapped into the home hero the same way (`HomeHero`).
+- **Votes:** `GET /api/votes?posts=` returns the visitor's own votes. A vote revalidates its article. The home page's order can lag by up to an hour.
+- **Edits show right away** through `revalidateArchive()` and `revalidateNews(slug)` in `lib/revalidate.ts`.
+- **Middleware** runs only on routes that read the session on the server, and skips prefetches.
+- **`/api/auth/persist`:** Safari keeps cookies written by JavaScript for 7 days. When the browser refreshes a session, this route has the server write the cookies again, so members aren't signed out weekly.
+- Drafts and archived posts have no `/news/<slug>` page any more, even for admins. Open them from `/news/admin`.
+
+**Gotchas**
+
+- **Never read `cookies()` or the session in the root layout or on a public page.** It makes the route dynamic again (in the root layout, every route). Check the build's route table: those pages must show ○ or ●, not ƒ.
+- A new route that calls `getCurrentUser()` or `createServerSupabase()` must be added to the matcher in `middleware.ts`.
+- Don't call `revalidatePath('/', 'layout')` for per-user changes: it drops every cached page.
+- Content changed outside the site (a migration, the Supabase dashboard) takes up to an hour to show. Saving any season in the admin drops the home page and the whole archive at once; a redeploy drops everything.
+
 ## Phase 7, part 2: Lighthouse pass (PR #31)
 
 Lighthouse 12, mobile, on `/`, `/archive`, a recap, `/news`, `/events` and `/guide`:

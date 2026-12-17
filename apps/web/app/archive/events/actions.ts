@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidateArchive } from '@/lib/revalidate';
 import { createServerSupabase } from '@cfo/database/server';
 import { isAdminEmail } from '@cfo/shared';
 import type { EventFormValues } from './_components/EventForm';
@@ -62,7 +62,7 @@ export async function createEvent(values: EventFormValues): Promise<EventActionR
         .insert({ ...rowFromValues(values), display_order: nextOrder });
     if (error) return { ok: false, error: error.message };
 
-    revalidatePath('/archive');
+    revalidateArchive();
     redirect(`/archive/events/${values.slug.trim()}`);
 }
 
@@ -85,8 +85,7 @@ export async function updateEvent(
         .eq('slug', currentSlug);
     if (error) return { ok: false, error: error.message };
 
-    revalidatePath('/archive');
-    revalidatePath(`/archive/events/${currentSlug}`);
+    revalidateArchive();
     redirect(`/archive/events/${currentSlug}`);
 }
 

@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers';
-import { createServerSupabase } from '@cfo/database/server';
+import { must } from '@cfo/database/must';
+import { createPublicSupabase } from '@cfo/database/public';
 import type {
     Season,
     ArchiveEvent,
@@ -14,112 +14,113 @@ import { firstImageUrl } from './markdown';
 /**
  * Server-side data access for the public archive routes. Centralised here
  * (instead of inline in route files) so RLS-relevant queries are easy to
- * audit and the shape is consistent.
+ * audit and the shape is consistent. Reads are anonymous (no cookies), so the
+ * pages can be cached; everything here is public to read anyway.
  */
 
 export async function getSeasons(): Promise<Season[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('seasons')
         .select('*')
         .order('display_order', { ascending: true })
-        .order('starts_on', { ascending: false, nullsFirst: false });
+        .order('starts_on', { ascending: false, nullsFirst: false }));
     return data ?? [];
 }
 
 export async function getArchiveEvents(): Promise<ArchiveEvent[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('archive_events')
         .select('*')
         .order('display_order', { ascending: true })
-        .order('event_date', { ascending: false, nullsFirst: false });
+        .order('event_date', { ascending: false, nullsFirst: false }));
     return data ?? [];
 }
 
 export async function getSeasonBySlug(slug: string): Promise<Season | null> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('seasons')
         .select('*')
         .eq('slug', slug)
-        .maybeSingle();
+        .maybeSingle());
     return data;
 }
 
 export async function getArchiveEventBySlug(
     slug: string,
 ): Promise<ArchiveEvent | null> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('archive_events')
         .select('*')
         .eq('slug', slug)
-        .maybeSingle();
+        .maybeSingle());
     return data;
 }
 
 export async function getPublishedRecapsForSeason(
     seasonId: string,
 ): Promise<Recap[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('recaps')
         .select('*')
         .eq('season_id', seasonId)
         .not('published_at', 'is', null)
-        .order('published_at', { ascending: false });
+        .order('published_at', { ascending: false }));
     return data ?? [];
 }
 
 export async function getPublishedRecapsForEvent(
     eventId: string,
 ): Promise<Recap[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('recaps')
         .select('*')
         .eq('archive_event_id', eventId)
         .not('published_at', 'is', null)
-        .order('published_at', { ascending: false });
+        .order('published_at', { ascending: false }));
     return data ?? [];
 }
 
 export async function getRecapBySlug(slug: string): Promise<Recap | null> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('recaps')
         .select('*')
         .eq('slug', slug)
-        .maybeSingle();
+        .maybeSingle());
     return data;
 }
 
 export async function getArchivePages(): Promise<ArchivePage[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('archive_pages')
         .select('*')
         .order('category', { ascending: true, nullsFirst: false })
-        .order('display_order', { ascending: true });
+        .order('display_order', { ascending: true }));
     return data ?? [];
 }
 
 export async function getGameSystems(): Promise<GameSystem[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('game_systems')
         .select('*')
-        .order('display_order', { ascending: true });
+        .order('display_order', { ascending: true }));
     return data ?? [];
 }
 
 export async function getGameEditions(): Promise<GameEdition[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('game_editions')
         .select('*')
-        .order('display_order', { ascending: true });
+        .order('display_order', { ascending: true }));
     return data ?? [];
 }
 
@@ -136,24 +137,24 @@ export async function getSystemIconMap(): Promise<Record<string, string>> {
 export async function getArchivePagesForSeason(
     seasonId: string,
 ): Promise<ArchivePage[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('archive_pages')
         .select('*')
         .eq('season_id', seasonId)
-        .order('display_order', { ascending: true });
+        .order('display_order', { ascending: true }));
     return data ?? [];
 }
 
 export async function getArchivePageBySlug(
     slug: string,
 ): Promise<ArchivePage | null> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('archive_pages')
         .select('*')
         .eq('slug', slug)
-        .maybeSingle();
+        .maybeSingle());
     return data;
 }
 
@@ -163,8 +164,8 @@ export interface RecapTargetSummary {
 }
 
 export async function getRecapTargets(): Promise<RecapTargetSummary> {
-    const supabase = createServerSupabase(await cookies());
-    const [{ data: seasons }, { data: events }] = await Promise.all([
+    const supabase = createPublicSupabase();
+    const [seasons, events] = await Promise.all([
         supabase
             .from('seasons')
             .select('id, slug, name')
@@ -175,8 +176,8 @@ export async function getRecapTargets(): Promise<RecapTargetSummary> {
             .order('display_order', { ascending: true }),
     ]);
     return {
-        seasons: seasons ?? [],
-        events: events ?? [],
+        seasons: must(seasons) ?? [],
+        events: must(events) ?? [],
     };
 }
 
@@ -196,7 +197,7 @@ export interface LatestRecap {
  * a published recap of its own is left out, so it isn't listed twice.
  */
 export async function getLatestRecaps(limit = 4): Promise<LatestRecap[]> {
-    const supabase = createServerSupabase(await cookies());
+    const supabase = createPublicSupabase();
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     const [recaps, events, covered] = await Promise.all([
         supabase
@@ -219,10 +220,10 @@ export async function getLatestRecaps(limit = 4): Promise<LatestRecap[]> {
             .not('archive_event_id', 'is', null)
             .not('published_at', 'is', null),
     ]);
-    const coveredIds = new Set((covered.data ?? []).map((r) => r.archive_event_id));
+    const coveredIds = new Set((must(covered) ?? []).map((r) => r.archive_event_id));
 
     return [
-        ...(recaps.data ?? []).map((r) => ({
+        ...(must(recaps) ?? []).map((r) => ({
             id: r.id,
             title: r.title,
             href: `/archive/recaps/${r.slug}`,
@@ -230,7 +231,7 @@ export async function getLatestRecaps(limit = 4): Promise<LatestRecap[]> {
             body_md: r.body_md,
             image: r.photos[0]?.url ?? firstImageUrl(r.body_md),
         })),
-        ...(events.data ?? [])
+        ...(must(events) ?? [])
             .filter((e) => !coveredIds.has(e.id))
             .map((e) => ({
                 id: e.id,
@@ -247,12 +248,12 @@ export async function getLatestRecaps(limit = 4): Promise<LatestRecap[]> {
 
 /** Campaigns being played now, featured on the home page. */
 export async function getActiveCampaigns(): Promise<Season[]> {
-    const supabase = createServerSupabase(await cookies());
-    const { data } = await supabase
+    const supabase = createPublicSupabase();
+    const data = must(await supabase
         .from('seasons')
         .select('*')
         .eq('status', 'active')
-        .order('display_order', { ascending: true });
+        .order('display_order', { ascending: true }));
     return data ?? [];
 }
 

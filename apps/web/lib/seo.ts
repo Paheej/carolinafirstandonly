@@ -1,6 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
 import type { Metadata } from 'next';
-import type { Database } from '@cfo/database/types';
+import { createPublicSupabase } from '@cfo/database/public';
 import { SITE_NAME } from '@cfo/shared';
 import { sizedImage } from '@/lib/markdown';
 
@@ -16,9 +15,7 @@ type Entry = { path: string; lastModified?: string };
  * RLS decides what's listed: nothing private or unpublished can leak in.
  */
 export async function publicEntries(): Promise<Entry[]> {
-    const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-        auth: { persistSession: false },
-    });
+    const db = createPublicSupabase();
     const [seasons, events, pages, recaps, news, gameDays] = await Promise.all([
         db.from('seasons').select('slug, updated_at'),
         db.from('archive_events').select('slug, updated_at'),

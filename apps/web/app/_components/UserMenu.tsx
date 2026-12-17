@@ -1,8 +1,11 @@
+'use client';
+
 import { Bell } from 'lucide-react';
 import { buttonClasses } from '@cfo/ui';
-import type { CurrentUser } from '@/lib/auth';
+import { useSessionUser } from './SessionProvider';
 
-export function UserMenu({ user, unread = 0 }: { user: CurrentUser | null; unread?: number }) {
+export function UserMenu() {
+    const { user, unread } = useSessionUser();
     if (!user) {
         return (
             <div className="flex items-center gap-2">
